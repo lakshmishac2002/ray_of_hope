@@ -1,0 +1,722 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { 
+  Heart, 
+  Shield, 
+  Users, 
+  Clock, 
+  MapPin, 
+  Phone, 
+  Stethoscope, 
+  Home, 
+  AlertTriangle,
+  CheckCircle,
+  ArrowRight,
+  Star,
+  Quote
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import Header from '../components/Header';
+import AnimatedText from '../components/AnimatedText';
+import AnimatedSunLogo from '../components/AnimatedSunLogo';
+import InteractiveMap from '../components/InteractiveMap';
+import VolunteerDonation from '../components/VolunteerDonation';
+
+const LandingPage: React.FC = () => {
+  const [activeHelpers, setActiveHelpers] = useState(1247);
+  const [completedRequests, setCompletedRequests] = useState(8934);
+
+  useEffect(() => {
+    // Simulate real-time updates
+    const interval = setInterval(() => {
+      if (Math.random() > 0.7) {
+        setActiveHelpers(prev => prev + Math.floor(Math.random() * 3));
+      }
+      if (Math.random() > 0.8) {
+        setCompletedRequests(prev => prev + 1);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const categories = [
+    {
+      id: 'emergency',
+      icon: AlertTriangle,
+      title: 'Emergency',
+      description: 'Immediate assistance needed',
+      color: 'bg-gradient-to-br from-red-500 to-red-600',
+      urgency: 'Critical'
+    },
+    {
+      id: 'medical',
+      icon: Stethoscope,
+      title: 'Medical',
+      description: 'Health-related support',
+      color: 'bg-gradient-to-br from-blue-500 to-blue-600',
+      urgency: 'High'
+    },
+    {
+      id: 'disaster',
+      icon: Shield,
+      title: 'Disaster',
+      description: 'Natural disaster relief',
+      color: 'bg-gradient-to-br from-orange-500 to-orange-600',
+      urgency: 'High'
+    },
+    {
+      id: 'community',
+      icon: Home,
+      title: 'Community',
+      description: 'Local community needs',
+      color: 'bg-gradient-to-br from-green-500 to-green-600',
+      urgency: 'Medium'
+    }
+  ];
+
+  const steps = [
+    {
+      number: 1,
+      title: 'Request Help',
+      description: 'Describe your situation and location'
+    },
+    {
+      number: 2,
+      title: 'Get Matched',
+      description: 'Connect with nearby helpers instantly'
+    },
+    {
+      number: 3,
+      title: 'Receive Support',
+      description: 'Get the assistance you need quickly'
+    }
+  ];
+
+  const testimonials = [
+    {
+      name: 'Priya Sharma',
+      role: 'Community Member',
+      content: 'Ray of Hope connected me with help during a medical emergency in Mumbai. The response was incredibly fast!',
+      rating: 5
+    },
+    {
+      name: 'Rajesh Kumar',
+      role: 'Volunteer Helper',
+      content: 'Being able to help my neighbors through this platform gives me such purpose. It\'s beautifully designed and easy to use.',
+      rating: 5
+    },
+    {
+      name: 'Anita Patel',
+      role: 'Single Mother',
+      content: 'When I needed urgent childcare help in Delhi, the community responded within minutes. This app is a lifesaver.',
+      rating: 5
+    }
+  ];
+
+  // Inspirational quotes about helping others
+  const inspirationalQuotes = [
+    {
+      quote: "The best way to find yourself is to lose yourself in the service of others.",
+      author: "Mahatma Gandhi",
+      context: "Father of the Nation"
+    },
+    {
+      quote: "We make a living by what we get, but we make a life by what we give.",
+      author: "Winston Churchill",
+      context: "Former British Prime Minister"
+    },
+    {
+      quote: "No one has ever become poor by giving.",
+      author: "Anne Frank",
+      context: "Holocaust Victim & Diarist"
+    },
+    {
+      quote: "The meaning of life is to find your gift. The purpose of life is to give it away.",
+      author: "Pablo Picasso",
+      context: "Renowned Artist"
+    },
+    {
+      quote: "We rise by lifting others.",
+      author: "Robert Ingersoll",
+      context: "American Lawyer & Orator"
+    },
+    {
+      quote: "Kindness is a language which the deaf can hear and the blind can see.",
+      author: "Mark Twain",
+      context: "American Writer"
+    }
+  ];
+
+  // Floating background elements
+  const floatingElements = Array.from({ length: 6 }, (_, i) => ({
+    id: i,
+    size: Math.random() * 100 + 50,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    delay: Math.random() * 2,
+  }));
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background-50 via-background-100 to-background-200">
+      {/* Floating Background Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        {floatingElements.map((element) => (
+          <motion.div
+            key={element.id}
+            className="absolute rounded-full bg-gradient-to-br from-yellow-100/30 to-orange-100/30 blur-xl"
+            style={{
+              width: element.size,
+              height: element.size,
+              left: `${element.x}%`,
+              top: `${element.y}%`,
+            }}
+            animate={{
+              y: [0, -20, 0],
+              x: [0, 10, 0],
+              scale: [1, 1.1, 1],
+            }}
+            transition={{
+              duration: 6 + element.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+              delay: element.delay,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Header */}
+      <Header transparent />
+
+      {/* Hero Section */}
+      <section className="relative pt-24 pb-16 overflow-hidden">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.8, ease: "backOut" }}
+              className="mb-8"
+            >
+              <AnimatedSunLogo size="xl" className="mx-auto" />
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.8 }}
+              className="mb-6"
+            >
+              <h1 
+                className="text-5xl md:text-7xl font-bold mb-4"
+                style={{
+                  background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 25%, #fbbf24 50%, #f59e0b 75%, #d97706 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                  textShadow: '0 4px 8px rgba(0,0,0,0.1)',
+                  filter: 'drop-shadow(0 2px 4px rgba(251, 191, 36, 0.3))'
+                }}
+              >
+                Ray of Hope
+              </h1>
+              <motion.p
+                animate={{ 
+                  opacity: [0.8, 1, 0.8],
+                }}
+                transition={{
+                  duration: 4,
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+                className="text-xl md:text-2xl text-gray-700 font-medium"
+              >
+                India's Community Support Network
+              </motion.p>
+            </motion.div>
+            
+            <AnimatedText
+              text="Connect with helpers in your community during emergencies and times of need. Fast, secure, and always available across India."
+              className="text-xl md:text-2xl mb-8 text-gray-600 max-w-4xl mx-auto leading-relaxed"
+              animationType="fadeUp"
+              delay={0.6}
+            />
+            
+            {/* CTA Buttons */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9, duration: 0.6 }}
+              className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12"
+            >
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Link
+                  to="/request-help"
+                  className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 shadow-lg hover:shadow-xl flex items-center space-x-2 min-w-[200px] justify-center"
+                >
+                  <Heart className="h-6 w-6" />
+                  <span>Request Help Now</span>
+                </Link>
+              </motion.div>
+              
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Link
+                  to="/auth"
+                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm"
+                >
+                  <Users className="h-6 w-6" />
+                  <span>Become a Helper</span>
+                </Link>
+              </motion.div>
+            </motion.div>
+
+            {/* Stats */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.2, duration: 0.6 }}
+              className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto"
+            >
+              {[
+                { value: activeHelpers.toLocaleString(), label: 'Active Helpers' },
+                { value: completedRequests.toLocaleString(), label: 'Requests Completed' },
+                { value: '<3', label: 'Avg Response (min)' },
+                { value: '24/7', label: 'Always Available' }
+              ].map((stat, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 1.4 + index * 0.1, duration: 0.5 }}
+                  className="text-center bg-white/70 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
+                >
+                  <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
+                    {stat.value}
+                  </div>
+                  <div className="text-gray-600 font-medium">{stat.label}</div>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Inspirational Quotes Section */}
+      <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <AnimatedText
+              text="Words That Inspire Action"
+              className="text-3xl md:text-4xl font-bold mb-4 text-white"
+              animationType="fadeUp"
+            />
+            <AnimatedText
+              text="Timeless wisdom from great minds about the power of helping others"
+              className="text-xl text-orange-100"
+              animationType="fadeUp"
+              delay={0.2}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {inspirationalQuotes.map((quote, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.2, duration: 0.6 }}
+                whileHover={{ y: -5 }}
+                className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20"
+              >
+                <Quote className="h-8 w-8 text-yellow-300 mb-4" />
+                <blockquote className="text-lg italic mb-4 text-white leading-relaxed">
+                  "{quote.quote}"
+                </blockquote>
+                <div className="border-t border-white/20 pt-4">
+                  <div className="font-semibold text-yellow-200">{quote.author}</div>
+                  <div className="text-orange-200 text-sm">{quote.context}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Map Section */}
+      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <AnimatedText
+              text="Live Community Activity Across India"
+              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              animationType="fadeUp"
+            />
+            <AnimatedText
+              text="See real-time help requests and available helpers in your area"
+              className="text-xl text-gray-600 max-w-3xl mx-auto"
+              animationType="fadeUp"
+              delay={0.2}
+            />
+          </div>
+
+          <InteractiveMap height="500px" showSearch={true} />
+        </div>
+      </section>
+
+      {/* Categories Section */}
+      <section className="py-16 bg-background-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <AnimatedText
+              text="Get Help When You Need It Most"
+              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              animationType="fadeUp"
+            />
+            <AnimatedText
+              text="Our platform covers all types of community assistance, from emergency situations to everyday needs across India."
+              className="text-xl text-gray-600 max-w-3xl mx-auto"
+              animationType="fadeUp"
+              delay={0.2}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {categories.map((category, index) => {
+              const Icon = category.icon;
+              return (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1, duration: 0.6 }}
+                  whileHover={{ 
+                    y: -10,
+                    transition: { duration: 0.2 }
+                  }}
+                  className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-background-200 group cursor-pointer"
+                >
+                  <Link to={`/category/${category.id}`} className="block">
+                    <motion.div
+                      whileHover={{ scale: 1.1, rotate: 5 }}
+                      className={`${category.color} w-16 h-16 rounded-xl flex items-center justify-center mb-4 shadow-lg group-hover:shadow-xl transition-shadow`}
+                    >
+                      <Icon className="h-8 w-8 text-white" />
+                    </motion.div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
+                      {category.title}
+                    </h3>
+                    <p className="text-gray-600 mb-3">{category.description}</p>
+                    <div className="flex items-center justify-between">
+                      <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
+                        category.urgency === 'Critical' ? 'bg-red-100 text-red-800' :
+                        category.urgency === 'High' ? 'bg-orange-100 text-orange-800' :
+                        'bg-green-100 text-green-800'
+                      }`}>
+                        {category.urgency} Priority
+                      </span>
+                      <ArrowRight className="h-5 w-5 text-gray-400 group-hover:text-orange-600 transition-colors" />
+                    </div>
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <AnimatedText
+              text="Help in 3 Simple Steps"
+              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              animationType="fadeUp"
+            />
+            <AnimatedText
+              text="Getting assistance has never been easier or faster"
+              className="text-xl text-gray-600"
+              animationType="fadeUp"
+              delay={0.2}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {steps.map((step, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: index * 0.2, duration: 0.6 }}
+                className="text-center"
+              >
+                <motion.div
+                  whileHover={{ scale: 1.1 }}
+                  className="bg-gradient-to-br from-orange-500 to-yellow-500 text-white w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-4 shadow-lg"
+                >
+                  {step.number}
+                </motion.div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{step.title}</h3>
+                <p className="text-gray-600">{step.description}</p>
+                {index < steps.length - 1 && (
+                  <motion.div
+                    animate={{ x: [0, 10, 0] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="hidden md:block mt-6"
+                  >
+                    <ArrowRight className="h-6 w-6 text-gray-400 mx-auto" />
+                  </motion.div>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Emergency Features */}
+      <section className="py-16 bg-background-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8 }}
+            >
+              <AnimatedText
+                text="Built for India's Emergencies"
+                className="text-3xl md:text-4xl font-bold text-gray-900 mb-6"
+                animationType="fadeUp"
+              />
+              <div className="space-y-6">
+                {[
+                  {
+                    icon: Clock,
+                    title: 'Lightning Fast Response',
+                    description: 'Average response time under 3 minutes for emergency requests across India'
+                  },
+                  {
+                    icon: MapPin,
+                    title: 'Location-Based Matching',
+                    description: 'Automatically connects you with the nearest available helpers in your city'
+                  },
+                  {
+                    icon: Shield,
+                    title: 'Verified Helpers',
+                    description: 'All helpers go through identity verification and background checks'
+                  },
+                  {
+                    icon: Phone,
+                    title: 'Integrated Emergency Services',
+                    description: 'Direct connection to India\'s unified emergency number 112 and state services'
+                  }
+                ].map((feature, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1, duration: 0.6 }}
+                    className="flex items-start space-x-4"
+                  >
+                    <div className="bg-gradient-to-br from-orange-100 to-yellow-100 p-3 rounded-lg">
+                      <feature.icon className="h-6 w-6 text-orange-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{feature.title}</h3>
+                      <p className="text-gray-600">{feature.description}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="bg-gradient-to-br from-orange-50 to-yellow-50 p-8 rounded-2xl backdrop-blur-sm border border-orange-100"
+            >
+              <div className="text-center">
+                <motion.div
+                  animate={{ 
+                    scale: [1, 1.1, 1],
+                    rotate: [0, 5, -5, 0]
+                  }}
+                  transition={{ 
+                    duration: 4, 
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                  }}
+                  className="mb-6"
+                >
+                  <AnimatedSunLogo size="lg" className="mx-auto" />
+                </motion.div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4">Always Here for India</h3>
+                <p className="text-gray-700 mb-6">
+                  Our community of verified helpers is available 24/7 to provide assistance when you need it most, from Kashmir to Kanyakumari.
+                </p>
+                <div className="bg-white/80 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-background-200">
+                  <div className="flex items-center justify-center space-x-2 text-green-600">
+                    <CheckCircle className="h-5 w-5" />
+                    <span className="font-medium">99.9% Uptime Guarantee</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Volunteer Donation Section */}
+      <VolunteerDonation />
+
+      {/* Testimonials */}
+      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <AnimatedText
+              text="Stories of Hope from India"
+              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              animationType="fadeUp"
+            />
+            <AnimatedText
+              text="Real experiences from our community members across the country"
+              className="text-xl text-gray-600"
+              animationType="fadeUp"
+              delay={0.2}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {testimonials.map((testimonial, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.2, duration: 0.6 }}
+                whileHover={{ y: -5 }}
+                className="bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-background-200"
+              >
+                <div className="flex items-center mb-4">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.2 + i * 0.1, duration: 0.3 }}
+                    >
+                      <Star className="h-5 w-5 text-yellow-400 fill-current" />
+                    </motion.div>
+                  ))}
+                </div>
+                <p className="text-gray-700 mb-4 italic">"{testimonial.content}"</p>
+                <div>
+                  <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                  <div className="text-gray-600 text-sm">{testimonial.role}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <AnimatedText
+            text="Ready to Make a Difference in India?"
+            className="text-3xl md:text-4xl font-bold mb-6"
+            animationType="fadeUp"
+          />
+          <AnimatedText
+            text="Join thousands of community members who are making their neighborhoods safer and more connected across India."
+            className="text-xl mb-8 text-orange-100"
+            animationType="fadeUp"
+            delay={0.2}
+          />
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4, duration: 0.6 }}
+            className="flex flex-col sm:flex-row gap-4 justify-center"
+          >
+            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+              <Link
+                to="/request-help"
+                className="bg-white text-orange-600 px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl"
+              >
+                Get Help Now
+              </Link>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+              <Link
+                to="/auth"
+                className="border-2 border-white text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-all duration-300"
+              >
+                Start Helping Others
+              </Link>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center space-x-3 mb-4">
+                <AnimatedSunLogo size="md" />
+                <span className="text-xl font-bold">Ray of Hope</span>
+              </div>
+              <p className="text-gray-400">
+                Connecting communities across India in times of need, one helping hand at a time.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Quick Links</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><Link to="/dashboard" className="hover:text-white transition-colors">Help Feed</Link></li>
+                <li><Link to="/request-help" className="hover:text-white transition-colors">Request Help</Link></li>
+                <li><Link to="/auth" className="hover:text-white transition-colors">Sign Up</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Support</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Safety Guidelines</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Emergency</h3>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => window.location.href = 'tel:112'}
+                className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-2 shadow-lg"
+              >
+                <Phone className="h-4 w-4" />
+                <span>Call 112</span>
+              </motion.button>
+            </div>
+          </div>
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+            <p>&copy; 2025 Ray of Hope. All rights reserved. Built with ❤️ for communities across India.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default LandingPage;

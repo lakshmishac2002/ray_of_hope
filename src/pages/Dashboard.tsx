@@ -1,0 +1,539 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { 
+  Plus, 
+  Filter, 
+  MapPin, 
+  Clock, 
+  User, 
+  MessageCircle, 
+  Phone,
+  Heart,
+  AlertTriangle,
+  Stethoscope,
+  Shield,
+  Home,
+  Search,
+  RefreshCw
+} from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import Header from '../components/Header';
+import StatusBadge from '../components/StatusBadge';
+import LoadingSpinner from '../components/LoadingSpinner';
+import ViewportAnimation from '../components/ViewportAnimation';
+import AnimatedText from '../components/AnimatedText';
+import AnimatedSunLogo from '../components/AnimatedSunLogo';
+
+interface HelpRequest {
+  id: string;
+  title: string;
+  description: string;
+  category: 'emergency' | 'medical' | 'disaster' | 'community';
+  urgency: 'low' | 'medium' | 'high' | 'critical';
+  status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
+  location: {
+    address: string;
+    distance: number;
+  };
+  requester: {
+    name: string;
+    isAnonymous: boolean;
+    rating: number;
+  };
+  timePosted: string;
+  responseTime: string;
+  helpersCount: number;
+  maxHelpers: number;
+}
+
+const Dashboard: React.FC = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  
+  const [requests, setRequests] = useState<HelpRequest[]>([]);
+  const [filteredRequests, setFilteredRequests] = useState<HelpRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedUrgency, setSelectedUrgency] = useState<string>('all');
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Mock data - in real app, this would come from API
+  const mockRequests: HelpRequest[] = [
+    {
+      id: '1',
+      title: 'Need help with groceries for elderly neighbor',
+      description: 'My elderly neighbor needs someone to pick up groceries. She has mobility issues and cannot go out.',
+      category: 'community',
+      urgency: 'medium',
+      status: 'pending',
+      location: { address: 'Bandra West, Mumbai', distance: 0.5 },
+      requester: { name: 'Priya Sharma', isAnonymous: false, rating: 4.8 },
+      timePosted: '5 minutes ago',
+      responseTime: '15-30 min',
+      helpersCount: 2,
+      maxHelpers: 1
+    },
+    {
+      id: '2',
+      title: 'Medical emergency - need ride to hospital',
+      description: 'Having chest pains, need immediate transportation to emergency room. Ambulance not available.',
+      category: 'medical',
+      urgency: 'critical',
+      status: 'in-progress',
+      location: { address: 'Andheri East, Mumbai', distance: 1.2 },
+      requester: { name: 'Anonymous', isAnonymous: true, rating: 0 },
+      timePosted: '2 minutes ago',
+      responseTime: '2-5 min',
+      helpersCount: 1,
+      maxHelpers: 1
+    },
+    {
+      id: '3',
+      title: 'Flood damage cleanup assistance needed',
+      description: 'Basement flooded after heavy rain. Need help moving furniture and cleaning up water damage.',
+      category: 'disaster',
+      urgency: 'high',
+      status: 'pending',
+      location: { address: 'Worli, Mumbai', distance: 2.1 },
+      requester: { name: 'Rajesh Kumar', isAnonymous: false, rating: 4.9 },
+      timePosted: '15 minutes ago',
+      responseTime: '5-15 min',
+      helpersCount: 3,
+      maxHelpers: 4
+    },
+    {
+      id: '4',
+      title: 'Car broke down on highway',
+      description: 'Car broke down on Western Express Highway. Need someone to help with jump start or tow to nearest service station.',
+      category: 'emergency',
+      urgency: 'high',
+      status: 'pending',
+      location: { address: 'Western Express Highway, Mumbai', distance: 3.5 },
+      requester: { name: 'Anita Patel', isAnonymous: false, rating: 4.7 },
+      timePosted: '8 minutes ago',
+      responseTime: '5-15 min',
+      helpersCount: 0,
+      maxHelpers: 1
+    },
+    {
+      id: '5',
+      title: 'Help with moving furniture',
+      description: 'Moving to new apartment this weekend. Need 2-3 people to help load and unload truck.',
+      category: 'community',
+      urgency: 'low',
+      status: 'pending',
+      location: { address: 'Powai, Mumbai', distance: 1.8 },
+      requester: { name: 'Vikram Singh', isAnonymous: false, rating: 4.6 },
+      timePosted: '1 hour ago',
+      responseTime: '30-60 min',
+      helpersCount: 1,
+      maxHelpers: 3
+    }
+  ];
+
+  const categories = [
+    { id: 'all', label: 'All Categories', icon: Heart },
+    { id: 'emergency', label: 'Emergency', icon: AlertTriangle },
+    { id: 'medical', label: 'Medical', icon: Stethoscope },
+    { id: 'disaster', label: 'Disaster', icon: Shield },
+    { id: 'community', label: 'Community', icon: Home }
+  ];
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    // Simulate API call
+    const loadRequests = async () => {
+      setIsLoading(true);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setRequests(mockRequests);
+      setFilteredRequests(mockRequests);
+      setIsLoading(false);
+    };
+
+    loadRequests();
+  }, [user, navigate]);
+
+  useEffect(() => {
+    // Filter requests based on search and filters
+    let filtered = requests;
+
+    if (searchTerm) {
+      filtered = filtered.filter(request =>
+        request.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        request.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        request.location.address.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(request => request.category === selectedCategory);
+    }
+
+    if (selectedUrgency !== 'all') {
+      filtered = filtered.filter(request => request.urgency === selectedUrgency);
+    }
+
+    // Sort by urgency and time
+    filtered.sort((a, b) => {
+      const urgencyOrder = { critical: 4, high: 3, medium: 2, low: 1 };
+      if (urgencyOrder[a.urgency] !== urgencyOrder[b.urgency]) {
+        return urgencyOrder[b.urgency] - urgencyOrder[a.urgency];
+      }
+      return new Date(a.timePosted).getTime() - new Date(b.timePosted).getTime();
+    });
+
+    setFilteredRequests(filtered);
+  }, [requests, searchTerm, selectedCategory, selectedUrgency]);
+
+  const getCategoryIcon = (category: string) => {
+    const categoryMap = {
+      emergency: AlertTriangle,
+      medical: Stethoscope,
+      disaster: Shield,
+      community: Home
+    };
+    return categoryMap[category as keyof typeof categoryMap] || Heart;
+  };
+
+  const getCategoryColor = (category: string) => {
+    const colorMap = {
+      emergency: 'bg-red-500',
+      medical: 'bg-blue-500',
+      disaster: 'bg-orange-500',
+      community: 'bg-green-500'
+    };
+    return colorMap[category as keyof typeof colorMap] || 'bg-gray-500';
+  };
+
+  const handleOfferHelp = (requestId: string) => {
+    // In real app, this would make API call
+    alert('Help offer sent! The requester will be notified.');
+  };
+
+  const handleContactRequester = (requestId: string) => {
+    // In real app, this would open chat or call
+    alert('Opening communication with requester...');
+  };
+
+  const refreshFeed = async () => {
+    setIsLoading(true);
+    // Simulate refresh
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setIsLoading(false);
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="pt-24 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Ray of Hope Hero Section */}
+          <ViewportAnimation animationType="fadeUp">
+            <div className="text-center mb-12 relative">
+              {/* Background Glow Effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-yellow-100/30 via-orange-100/40 to-yellow-100/30 rounded-3xl blur-3xl -z-10"></div>
+              
+              <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-12 shadow-lg border border-orange-100">
+                {/* Logo and Title Container */}
+                <div className="flex flex-col md:flex-row items-center justify-center space-y-6 md:space-y-0 md:space-x-8 mb-8">
+                  <AnimatedSunLogo size="xl" />
+                  <div className="text-center md:text-left">
+                    <h1 
+                      className="text-4xl md:text-6xl font-bold leading-tight mb-2"
+                      style={{
+                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 25%, #fbbf24 50%, #f59e0b 75%, #d97706 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        backgroundClip: 'text',
+                        textShadow: '0 4px 8px rgba(0,0,0,0.1)',
+                        filter: 'drop-shadow(0 2px 4px rgba(251, 191, 36, 0.3))'
+                      }}
+                    >
+                      Ray of Hope
+                    </h1>
+                    <AnimatedText
+                      text="Community Help Feed"
+                      className="text-xl md:text-2xl text-gray-600 font-medium"
+                      animationType="fadeUp"
+                      delay={0.3}
+                    />
+                  </div>
+                </div>
+                
+                {/* Subtitle */}
+                <AnimatedText
+                  text="Connect with helpers in your community. Browse active requests and offer assistance to those in need across India."
+                  className="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mb-8"
+                  animationType="fadeUp"
+                  delay={0.5}
+                />
+                
+                {/* Stats Bar */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                    <div className="text-3xl font-bold text-orange-600">{filteredRequests.length}</div>
+                    <div className="text-gray-600 font-medium">Active Requests</div>
+                  </div>
+                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                    <div className="text-3xl font-bold text-green-600">24/7</div>
+                    <div className="text-gray-600 font-medium">Available</div>
+                  </div>
+                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                    <div className="text-3xl font-bold text-blue-600">&lt;3min</div>
+                    <div className="text-gray-600 font-medium">Avg Response</div>
+                  </div>
+                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                    <div className="text-3xl font-bold text-purple-600">1,247</div>
+                    <div className="text-gray-600 font-medium">Active Helpers</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ViewportAnimation>
+
+          {/* Page Header */}
+          <ViewportAnimation animationType="fadeUp" delay={0.2}>
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+              <div>
+                <AnimatedText
+                  text="Live Help Requests"
+                  className="text-3xl font-bold text-gray-900"
+                  animationType="fadeUp"
+                  delay={0.7}
+                />
+                <p className="text-gray-600 mt-1 text-lg">
+                  {filteredRequests.length} requests in your area • Real-time updates
+                </p>
+              </div>
+              <div className="flex items-center space-x-4 mt-4 md:mt-0">
+                <button
+                  onClick={refreshFeed}
+                  className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+                  disabled={isLoading}
+                >
+                  <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+                <Link
+                  to="/request-help"
+                  className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2 shadow-lg hover:shadow-xl"
+                >
+                  <Plus className="h-5 w-5" />
+                  <span>Request Help</span>
+                </Link>
+              </div>
+            </div>
+          </ViewportAnimation>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {/* Filters Sidebar */}
+            <ViewportAnimation animationType="slideLeft" delay={0.4}>
+              <div className="lg:col-span-1">
+                <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Filters</h3>
+                  
+                  {/* Search */}
+                  <div className="mb-6">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Search
+                    </label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                        placeholder="Search requests..."
+                      />
+                    </div>
+                  </div>
+
+                  {/* Category Filter */}
+                  <div className="mb-6">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Category
+                    </label>
+                    <div className="space-y-2">
+                      {categories.map((category) => {
+                        const Icon = category.icon;
+                        return (
+                          <button
+                            key={category.id}
+                            onClick={() => setSelectedCategory(category.id)}
+                            className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors ${
+                              selectedCategory === category.id
+                                ? 'bg-orange-100 text-orange-700'
+                                : 'text-gray-700 hover:bg-gray-100'
+                            }`}
+                          >
+                            <Icon className="h-5 w-5" />
+                            <span>{category.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Urgency Filter */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Urgency
+                    </label>
+                    <select
+                      value={selectedUrgency}
+                      onChange={(e) => setSelectedUrgency(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    >
+                      <option value="all">All Urgency Levels</option>
+                      <option value="critical">Critical</option>
+                      <option value="high">High</option>
+                      <option value="medium">Medium</option>
+                      <option value="low">Low</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </ViewportAnimation>
+
+            {/* Requests Feed */}
+            <div className="lg:col-span-3">
+              {isLoading ? (
+                <div className="flex justify-center items-center h-64">
+                  <LoadingSpinner size="lg" />
+                </div>
+              ) : filteredRequests.length === 0 ? (
+                <ViewportAnimation animationType="fadeUp" delay={0.6}>
+                  <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+                    <Heart className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No requests found</h3>
+                    <p className="text-gray-600 mb-6">
+                      {searchTerm || selectedCategory !== 'all' || selectedUrgency !== 'all'
+                        ? 'Try adjusting your filters to see more requests.'
+                        : 'There are no active help requests in your area right now.'
+                      }
+                    </p>
+                    <Link
+                      to="/request-help"
+                      className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2"
+                    >
+                      <Plus className="h-5 w-5" />
+                      <span>Be the first to request help</span>
+                    </Link>
+                  </div>
+                </ViewportAnimation>
+              ) : (
+                <div className="space-y-6">
+                  {filteredRequests.map((request, index) => {
+                    const CategoryIcon = getCategoryIcon(request.category);
+                    const categoryColor = getCategoryColor(request.category);
+                    
+                    return (
+                      <ViewportAnimation
+                        key={request.id}
+                        animationType="fadeUp"
+                        delay={0.6 + index * 0.1}
+                      >
+                        <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex items-start space-x-4">
+                              <div className={`${categoryColor} p-3 rounded-xl`}>
+                                <CategoryIcon className="h-6 w-6 text-white" />
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                                  {request.title}
+                                </h3>
+                                <p className="text-gray-600 mb-3 line-clamp-2">
+                                  {request.description}
+                                </p>
+                                <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                  <div className="flex items-center space-x-1">
+                                    <MapPin className="h-4 w-4" />
+                                    <span>{request.location.address} • {request.location.distance} km</span>
+                                  </div>
+                                  <div className="flex items-center space-x-1">
+                                    <Clock className="h-4 w-4" />
+                                    <span>{request.timePosted}</span>
+                                  </div>
+                                  {!request.requester.isAnonymous && (
+                                    <div className="flex items-center space-x-1">
+                                      <User className="h-4 w-4" />
+                                      <span>{request.requester.name}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end space-y-2">
+                              <StatusBadge status={request.status} />
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                request.urgency === 'critical' ? 'bg-red-100 text-red-800' :
+                                request.urgency === 'high' ? 'bg-orange-100 text-orange-800' :
+                                request.urgency === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {request.urgency.charAt(0).toUpperCase() + request.urgency.slice(1)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+                            <div className="flex items-center space-x-4 text-sm text-gray-600">
+                              <span>
+                                Expected response: <strong>{request.responseTime}</strong>
+                              </span>
+                              <span>
+                                Helpers: <strong>{request.helpersCount}/{request.maxHelpers}</strong>
+                              </span>
+                            </div>
+                            
+                            <div className="flex items-center space-x-3">
+                              <button
+                                onClick={() => handleContactRequester(request.id)}
+                                className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                              >
+                                <MessageCircle className="h-4 w-4" />
+                                <span>Message</span>
+                              </button>
+                              <button
+                                onClick={() => handleOfferHelp(request.id)}
+                                disabled={request.helpersCount >= request.maxHelpers}
+                                className="flex items-center space-x-2 px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <Heart className="h-4 w-4" />
+                                <span>
+                                  {request.helpersCount >= request.maxHelpers ? 'Full' : 'Offer Help'}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </ViewportAnimation>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard;
