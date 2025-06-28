@@ -297,7 +297,7 @@ const Dashboard: React.FC = () => {
                     <div className="text-gray-600 font-medium">Available</div>
                   </div>
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
-                    <div className="text-3xl font-bold text-blue-600"><3min</div>
+                    <div className="text-3xl font-bold text-blue-600">&lt;3min</div>
                     <div className="text-gray-600 font-medium">Avg Response</div>
                   </div>
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
