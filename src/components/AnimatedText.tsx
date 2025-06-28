@@ -129,7 +129,9 @@ const AnimatedText: React.FC<AnimatedTextProps> = ({
           className="inline-block mr-2"
           style={{ 
             transformOrigin: 'center bottom',
-            transformStyle: 'preserve-3d'
+            transformStyle: 'preserve-3d',
+            // Ensure text is always visible with fallback color
+            color: 'inherit'
           }}
         >
           {word}

@@ -126,12 +126,11 @@ const AuthPage: React.FC = () => {
             >
               <AnimatedSunLogo size="lg" />
             </motion.div>
-            <AnimatedText
-              text="Ray of Hope"
-              className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent"
-              animationType="slideIn"
-              delay={0.2}
-            />
+            <div className="text-2xl font-bold text-orange-600">
+              <span className="inline-block mr-2">Ray</span>
+              <span className="inline-block mr-2">of</span>
+              <span className="inline-block">Hope</span>
+            </div>
           </Link>
           
           <AnimatedText
@@ -456,7 +455,7 @@ const AuthPage: React.FC = () => {
                   role: 'both'
                 });
               }}
-              className="text-primary-600 hover:text-primary-500 font-medium transition-colors"
+              className="text-orange-600 hover:text-orange-500 font-medium transition-colors"
             >
               {isLogin 
                 ? "Don't have an account? Sign up" 
