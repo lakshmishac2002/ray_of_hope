@@ -40,9 +40,9 @@ export interface Database {
         Update: Partial<Omit<HelpResponse, 'id' | 'created_at'>>;
       };
       notifications: {
-        Row: Notification;
-        Insert: Omit<Notification, 'id' | 'created_at'>;
-        Update: Partial<Omit<Notification, 'id' | 'created_at'>>;
+        Row: SupabaseNotification;
+        Insert: Omit<SupabaseNotification, 'id' | 'created_at'>;
+        Update: Partial<Omit<SupabaseNotification, 'id' | 'created_at'>>;
       };
     };
     Enums: {
@@ -104,7 +104,7 @@ export interface HelpResponse {
   updated_at: string;
 }
 
-export interface Notification {
+export interface SupabaseNotification {
   id: string;
   user_id: string;
   type: Database['public']['Enums']['notification_type'];
