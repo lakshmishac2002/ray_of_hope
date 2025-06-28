@@ -36,6 +36,7 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
   const [requests, setRequests] = useState<HelpRequest[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [filter, setFilter] = useState<string>('all');
+  const [error, setError] = useState<string | null>(null);
 
   // Mock real-time requests data
   const mockRequests: HelpRequest[] = [
@@ -108,26 +109,40 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
   ];
 
   useEffect(() => {
-    // Simulate real-time updates
+    // Simulate real-time updates with error handling
     const loadRequests = () => {
       setIsLoading(true);
-      setTimeout(() => {
-        setRequests(mockRequests);
+      setError(null);
+      
+      try {
+        setTimeout(() => {
+          // Simulate occasional network errors
+          if (Math.random() > 0.95) {
+            throw new Error('Network error');
+          }
+          setRequests(mockRequests);
+          setIsLoading(false);
+        }, 500);
+      } catch (error: any) {
+        console.error('Error loading requests:', error);
+        setError(error.message || 'Failed to load requests');
         setIsLoading(false);
-      }, 500);
+      }
     };
 
-    loadRequests();
+    if (isOpen) {
+      loadRequests();
 
-    // Simulate real-time updates every 30 seconds
-    const interval = setInterval(() => {
-      if (Math.random() > 0.7) {
-        loadRequests();
-      }
-    }, 30000);
+      // Simulate real-time updates every 30 seconds
+      const interval = setInterval(() => {
+        if (Math.random() > 0.7) {
+          loadRequests();
+        }
+      }, 30000);
 
-    return () => clearInterval(interval);
-  }, []);
+      return () => clearInterval(interval);
+    }
+  }, [isOpen]);
 
   const getCategoryIcon = (category: string) => {
     const icons = {
@@ -165,12 +180,20 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
 
   const refreshFeed = () => {
     setIsLoading(true);
-    setTimeout(() => {
-      // Simulate new requests
-      const newRequests = [...mockRequests].sort(() => Math.random() - 0.5);
-      setRequests(newRequests);
+    setError(null);
+    
+    try {
+      setTimeout(() => {
+        // Simulate new requests
+        const newRequests = [...mockRequests].sort(() => Math.random() - 0.5);
+        setRequests(newRequests);
+        setIsLoading(false);
+      }, 1000);
+    } catch (error: any) {
+      console.error('Error refreshing feed:', error);
+      setError('Failed to refresh feed');
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -213,7 +236,7 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
                 <button
                   onClick={refreshFeed}
                   disabled={isLoading}
-                  className="text-white/80 hover:text-white transition-colors"
+                  className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                 </button>
@@ -251,7 +274,18 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
 
             {/* Requests List */}
             <div className="flex-1 overflow-y-auto">
-              {isLoading ? (
+              {error ? (
+                <div className="text-center py-8 px-4">
+                  <AlertTriangle className="h-12 w-12 text-red-300 mx-auto mb-3" />
+                  <p className="text-red-600 text-sm mb-3">{error}</p>
+                  <button
+                    onClick={refreshFeed}
+                    className="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-orange-600 transition-colors"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              ) : isLoading ? (
                 <div className="flex items-center justify-center h-32">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500"></div>
                 </div>

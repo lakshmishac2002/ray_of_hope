@@ -35,72 +35,121 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate checking for existing session
+    // Safely check for existing session
     const checkAuth = async () => {
-      const savedUser = localStorage.getItem('rayOfHopeUser');
-      if (savedUser) {
-        setUser(JSON.parse(savedUser));
+      try {
+        const savedUser = localStorage.getItem('rayOfHopeUser');
+        if (savedUser) {
+          const parsedUser = JSON.parse(savedUser);
+          // Validate user object structure
+          if (parsedUser && parsedUser.id && parsedUser.name && parsedUser.email) {
+            setUser(parsedUser);
+          } else {
+            // Clear invalid user data
+            localStorage.removeItem('rayOfHopeUser');
+          }
+        }
+      } catch (error) {
+        console.error('Error checking auth:', error);
+        localStorage.removeItem('rayOfHopeUser');
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
     
     checkAuth();
   }, []);
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const mockUser: User = {
-      id: '1',
-      name: 'John Doe',
-      email,
-      isVerified: true,
-      role: 'both',
-      aiVerificationScore: 0.95
-    };
-    
-    setUser(mockUser);
-    localStorage.setItem('rayOfHopeUser', JSON.stringify(mockUser));
-    setIsLoading(false);
+    try {
+      setIsLoading(true);
+      // Simulate API call with error handling
+      await new Promise((resolve, reject) => {
+        setTimeout(() => {
+          if (Math.random() > 0.95) { // 5% chance of simulated error
+            reject(new Error('Network error'));
+          } else {
+            resolve(true);
+          }
+        }, 1000);
+      });
+      
+      const mockUser: User = {
+        id: '1',
+        name: 'John Doe',
+        email,
+        isVerified: true,
+        role: 'both',
+        aiVerificationScore: 0.95
+      };
+      
+      setUser(mockUser);
+      localStorage.setItem('rayOfHopeUser', JSON.stringify(mockUser));
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const signup = async (userData: Partial<User> & { password: string }) => {
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const newUser: User = {
-      id: Date.now().toString(),
-      name: userData.name || '',
-      email: userData.email || '',
-      phone: userData.phone,
-      isVerified: userData.isVerified || false,
-      role: userData.role || 'both',
-      verificationData: userData.verificationData,
-      aiVerificationScore: userData.verificationData?.confidence || 0
-    };
-    
-    setUser(newUser);
-    localStorage.setItem('rayOfHopeUser', JSON.stringify(newUser));
-    setIsLoading(false);
+    try {
+      setIsLoading(true);
+      // Simulate API call with error handling
+      await new Promise((resolve, reject) => {
+        setTimeout(() => {
+          if (Math.random() > 0.95) { // 5% chance of simulated error
+            reject(new Error('Registration failed'));
+          } else {
+            resolve(true);
+          }
+        }, 1000);
+      });
+      
+      const newUser: User = {
+        id: Date.now().toString(),
+        name: userData.name || '',
+        email: userData.email || '',
+        phone: userData.phone,
+        isVerified: userData.isVerified || false,
+        role: userData.role || 'both',
+        verificationData: userData.verificationData,
+        aiVerificationScore: userData.verificationData?.confidence || 0
+      };
+      
+      setUser(newUser);
+      localStorage.setItem('rayOfHopeUser', JSON.stringify(newUser));
+    } catch (error) {
+      console.error('Signup error:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const logout = () => {
-    setUser(null);
-    localStorage.removeItem('rayOfHopeUser');
+    try {
+      setUser(null);
+      localStorage.removeItem('rayOfHopeUser');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
 
   const guestAccess = () => {
-    const guestUser: User = {
-      id: 'guest-' + Date.now(),
-      name: 'Guest User',
-      email: '',
-      isVerified: false,
-      role: 'requester'
-    };
-    setUser(guestUser);
+    try {
+      const guestUser: User = {
+        id: 'guest-' + Date.now(),
+        name: 'Guest User',
+        email: '',
+        isVerified: false,
+        role: 'requester'
+      };
+      setUser(guestUser);
+    } catch (error) {
+      console.error('Guest access error:', error);
+    }
   };
 
   return (

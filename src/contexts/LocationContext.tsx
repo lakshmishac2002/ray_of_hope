@@ -38,30 +38,52 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsLoading(true);
     setError(null);
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const newLocation: Location = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        };
-        setLocation(newLocation);
-        setIsLoading(false);
-      },
-      (error) => {
-        setError('Unable to retrieve your location');
-        setIsLoading(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 300000 // 5 minutes
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 300000 // 5 minutes
+          }
+        );
+      });
+
+      const newLocation: Location = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+      
+      setLocation(newLocation);
+      setError(null);
+    } catch (error: any) {
+      console.error('Location error:', error);
+      let errorMessage = 'Unable to retrieve your location';
+      
+      if (error.code === error.PERMISSION_DENIED) {
+        errorMessage = 'Location access denied by user';
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        errorMessage = 'Location information unavailable';
+      } else if (error.code === error.TIMEOUT) {
+        errorMessage = 'Location request timed out';
       }
-    );
+      
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const setManualLocation = (newLocation: Location) => {
-    setLocation(newLocation);
-    setError(null);
+    try {
+      setLocation(newLocation);
+      setError(null);
+    } catch (error) {
+      console.error('Manual location error:', error);
+      setError('Failed to set location');
+    }
   };
 
   return (

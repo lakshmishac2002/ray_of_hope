@@ -8,25 +8,52 @@ import CategoryPage from './pages/CategoryPage';
 import UserProfile from './pages/UserProfile';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   return (
-    <AuthProvider>
-      <LocationProvider>
-        <Router>
-          <div className="min-h-screen bg-gray-50">
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/request-help" element={<HelpRequestForm />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/category/:category" element={<CategoryPage />} />
-              <Route path="/profile" element={<UserProfile />} />
-            </Routes>
-          </div>
-        </Router>
-      </LocationProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <LocationProvider>
+          <Router>
+            <div className="min-h-screen bg-gray-50">
+              <Routes>
+                <Route path="/" element={
+                  <ErrorBoundary>
+                    <LandingPage />
+                  </ErrorBoundary>
+                } />
+                <Route path="/auth" element={
+                  <ErrorBoundary>
+                    <AuthPage />
+                  </ErrorBoundary>
+                } />
+                <Route path="/request-help" element={
+                  <ErrorBoundary>
+                    <HelpRequestForm />
+                  </ErrorBoundary>
+                } />
+                <Route path="/dashboard" element={
+                  <ErrorBoundary>
+                    <Dashboard />
+                  </ErrorBoundary>
+                } />
+                <Route path="/category/:category" element={
+                  <ErrorBoundary>
+                    <CategoryPage />
+                  </ErrorBoundary>
+                } />
+                <Route path="/profile" element={
+                  <ErrorBoundary>
+                    <UserProfile />
+                  </ErrorBoundary>
+                } />
+              </Routes>
+            </div>
+          </Router>
+        </LocationProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

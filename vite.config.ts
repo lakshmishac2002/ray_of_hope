@@ -12,7 +12,10 @@ export default defineConfig({
     port: 3000,
     host: true,
     strictPort: false,
-    open: false
+    open: false,
+    hmr: {
+      overlay: false // Disable error overlay that can cause crashes
+    }
   },
   build: {
     rollupOptions: {
@@ -24,9 +27,22 @@ export default defineConfig({
           maps: ['leaflet', 'react-leaflet']
         }
       }
+    },
+    sourcemap: false, // Disable sourcemaps in production to reduce bundle size
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remove console.logs in production
+        drop_debugger: true
+      }
     }
   },
   esbuild: {
-    logOverride: { 'this-is-undefined-in-esm': 'silent' }
+    logOverride: { 'this-is-undefined-in-esm': 'silent' },
+    drop: process.env.NODE_ENV === 'production' ? ['console', 'debugger'] : []
+  },
+  define: {
+    // Ensure process.env is available
+    'process.env': process.env
   }
 });
