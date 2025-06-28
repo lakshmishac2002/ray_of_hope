@@ -29,6 +29,9 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
       setIsUserMenuOpen(false);
     } catch (error) {
       console.error('Logout error:', error);
+      // Force navigation even if logout fails
+      navigate('/');
+      setIsUserMenuOpen(false);
     }
   };
 
@@ -182,6 +185,17 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   <span>Donate</span>
                 </motion.button>
               </motion.div>
+
+              {/* Notifications */}
+              {user && (
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.55, duration: 0.5 }}
+                >
+                  <NotificationBell />
+                </motion.div>
+              )}
               
               {/* Emergency Dropdown */}
               <motion.div
@@ -238,17 +252,6 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 </AnimatePresence>
               </motion.div>
 
-              {/* Notifications */}
-              {user && (
-                <motion.div
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.55, duration: 0.5 }}
-                >
-                  <NotificationBell />
-                </motion.div>
-              )}
-
               {/* User Menu */}
               {user ? (
                 <motion.div
@@ -264,7 +267,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                     className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 hover:bg-background-200"
                   >
                     <User className="h-5 w-5" />
-                    <span className="font-medium">{profile?.name || 'User'}</span>
+                    <span className="font-medium">{profile?.name || user.email?.split('@')[0] || 'User'}</span>
                     <ChevronDown className={`h-4 w-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                   </motion.button>
 
@@ -403,7 +406,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                           className="flex items-center space-x-2 text-gray-700 hover:text-orange-600 transition-colors"
                         >
                           <User className="h-5 w-5" />
-                          <span>{profile?.name || 'User'}</span>
+                          <span>{profile?.name || user.email?.split('@')[0] || 'User'}</span>
                         </Link>
                         <button
                           onClick={() => {

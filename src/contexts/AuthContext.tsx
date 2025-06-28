@@ -35,13 +35,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const getInitialSession = async () => {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
-        if (error) throw error;
-        
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          await loadUserProfile(session.user.id);
+        if (error) {
+          console.error('Error getting initial session:', error);
+        } else {
+          setSession(session);
+          setUser(session?.user ?? null);
+          
+          if (session?.user) {
+            await loadUserProfile(session.user.id);
+          }
         }
       } catch (error) {
         console.error('Error getting initial session:', error);
@@ -101,30 +103,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) throw error;
 
-      // If user is created, update the profile with additional data
-      if (data.user && !data.user.email_confirmed_at) {
-        // For development, we'll create the profile immediately
-        // In production, this would happen after email confirmation
-        try {
-          const { error: profileError } = await supabase
-            .from('user_profiles')
-            .upsert({
-              id: data.user.id,
-              name: userData.name,
-              phone: userData.phone || '',
-              role: userData.role || 'both'
-            });
-
-          if (profileError) {
-            console.error('Profile creation error:', profileError);
-          }
-        } catch (profileErr) {
-          console.error('Failed to create profile:', profileErr);
-        }
-      }
-
-      // Wait a moment for the trigger to complete
-      if (data.user) {
+      // If user is created and confirmed immediately (for development)
+      if (data.user && data.session) {
+        setUser(data.user);
+        setSession(data.session);
+        
+        // Wait a moment for the trigger to complete
         setTimeout(async () => {
           await loadUserProfile(data.user!.id);
         }, 1000);
@@ -148,7 +132,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) throw error;
 
-      if (data.user) {
+      if (data.user && data.session) {
+        setUser(data.user);
+        setSession(data.session);
         await loadUserProfile(data.user.id);
       }
     } catch (error: any) {
@@ -163,19 +149,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setIsLoading(true);
       
-      // Clear state immediately for better UX
-      setUser(null);
-      setProfile(null);
-      setSession(null);
-      
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Signout error:', error);
-        // Don't throw error for logout - user should still be logged out locally
       }
+      
+      // Clear state regardless of API response
+      setUser(null);
+      setProfile(null);
+      setSession(null);
     } catch (error: any) {
       console.error('Signout error:', error);
-      // Don't throw error for logout - user should still be logged out locally
+      // Still clear local state even if API call fails
+      setUser(null);
+      setProfile(null);
+      setSession(null);
     } finally {
       setIsLoading(false);
     }
