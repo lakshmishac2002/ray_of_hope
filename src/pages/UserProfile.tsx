@@ -18,7 +18,8 @@ import {
   Award,
   TrendingUp,
   Calendar,
-  Settings
+  Settings,
+  LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -51,6 +52,7 @@ const UserProfile: React.FC = () => {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [profileData, setProfileData] = useState({
     name: profile?.name || '',
@@ -177,12 +179,22 @@ const UserProfile: React.FC = () => {
 
   const handleLogout = async () => {
     try {
+      setIsLoggingOut(true);
+      console.log('Starting logout process...');
+      
       await signOut();
-      navigate('/');
-    } catch (error) {
+      console.log('Logout successful, navigating to home...');
+      
+      // Navigate to home page
+      navigate('/', { replace: true });
+    } catch (error: any) {
       console.error('Logout error:', error);
-      // Even if logout fails, redirect to home
-      navigate('/');
+      
+      // Even if logout fails, clear local state and redirect
+      alert('Logout encountered an issue, but you will be redirected to the home page.');
+      navigate('/', { replace: true });
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -468,10 +480,20 @@ const UserProfile: React.FC = () => {
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={handleLogout}
-                          className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2"
+                          disabled={isLoggingOut}
+                          className="bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:cursor-not-allowed"
                         >
-                          <X className="h-5 w-5" />
-                          <span>Sign Out</span>
+                          {isLoggingOut ? (
+                            <>
+                              <LoadingSpinner size="sm" color="white" />
+                              <span>Signing Out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-5 w-5" />
+                              <span>Sign Out</span>
+                            </>
+                          )}
                         </motion.button>
                       </div>
                     </motion.div>
