@@ -24,7 +24,7 @@ const AuthPage: React.FC = () => {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   
-  const { login, signup, guestAccess, isLoading } = useAuth();
+  const { signIn, signUp, guestAccess, isLoading } = useAuth();
   const navigate = useNavigate();
 
   const validateForm = () => {
@@ -59,17 +59,19 @@ const AuthPage: React.FC = () => {
     
     if (!validateForm()) return;
 
-    // For new signups, require AI verification
-    if (!isLogin) {
-      setShowVerification(true);
-      return;
-    }
-
     try {
-      await login(formData.email, formData.password);
-      navigate('/dashboard');
-    } catch (error) {
-      setErrors({ general: 'Authentication failed. Please try again.' });
+      setErrors({});
+
+      if (isLogin) {
+        await signIn(formData.email, formData.password);
+        navigate('/dashboard');
+      } else {
+        // For new signups, require AI verification
+        setShowVerification(true);
+      }
+    } catch (error: any) {
+      console.error('Authentication error:', error);
+      setErrors({ general: error.message || 'Authentication failed. Please try again.' });
     }
   };
 
@@ -78,14 +80,15 @@ const AuthPage: React.FC = () => {
     
     if (verified) {
       try {
-        await signup({
-          ...formData,
-          isVerified: true,
-          verificationData
+        await signUp(formData.email, formData.password, {
+          name: formData.name,
+          phone: formData.phone,
+          role: formData.role
         });
         navigate('/dashboard');
-      } catch (error) {
-        setErrors({ general: 'Registration failed. Please try again.' });
+      } catch (error: any) {
+        console.error('Registration error:', error);
+        setErrors({ general: error.message || 'Registration failed. Please try again.' });
       }
     } else {
       setErrors({ general: 'Verification failed. Please try again.' });
@@ -100,6 +103,7 @@ const AuthPage: React.FC = () => {
   const handleSocialLogin = (provider: string) => {
     // Simulate social login
     console.log(`Login with ${provider}`);
+    setErrors({ general: 'Social login will be implemented soon.' });
   };
 
   return (
@@ -159,7 +163,7 @@ const AuthPage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="mb-4 p-3 bg-primary-50 border border-primary-200 rounded-lg flex items-center space-x-2 text-primary-700"
+              className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700"
             >
               <AlertCircle className="h-5 w-5" />
               <span className="text-sm">{errors.general}</span>
@@ -184,12 +188,12 @@ const AuthPage: React.FC = () => {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                      errors.name ? 'border-primary-300' : 'border-gray-300'
+                      errors.name ? 'border-red-300' : 'border-gray-300'
                     }`}
                     placeholder="Enter your full name"
                   />
                 </div>
-                {errors.name && <p className="mt-1 text-sm text-primary-600">{errors.name}</p>}
+                {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
               </motion.div>
             )}
 
@@ -209,12 +213,12 @@ const AuthPage: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                    errors.email ? 'border-primary-300' : 'border-gray-300'
+                    errors.email ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your email"
                 />
               </div>
-              {errors.email && <p className="mt-1 text-sm text-primary-600">{errors.email}</p>}
+              {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
             </motion.div>
 
             {!isLogin && (
@@ -256,7 +260,7 @@ const AuthPage: React.FC = () => {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                    errors.password ? 'border-primary-300' : 'border-gray-300'
+                    errors.password ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your password"
                 />
@@ -270,7 +274,7 @@ const AuthPage: React.FC = () => {
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </motion.button>
               </div>
-              {errors.password && <p className="mt-1 text-sm text-primary-600">{errors.password}</p>}
+              {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
             </motion.div>
 
             {!isLogin && (
@@ -290,12 +294,12 @@ const AuthPage: React.FC = () => {
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                     className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                      errors.confirmPassword ? 'border-primary-300' : 'border-gray-300'
+                      errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
                     }`}
                     placeholder="Confirm your password"
                   />
                 </div>
-                {errors.confirmPassword && <p className="mt-1 text-sm text-primary-600">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
               </motion.div>
             )}
 
@@ -440,7 +444,18 @@ const AuthPage: React.FC = () => {
           >
             <motion.button
               whileHover={{ scale: 1.05 }}
-              onClick={() => setIsLogin(!isLogin)}
+              onClick={() => {
+                setIsLogin(!isLogin);
+                setErrors({});
+                setFormData({
+                  name: '',
+                  email: '',
+                  phone: '',
+                  password: '',
+                  confirmPassword: '',
+                  role: 'both'
+                });
+              }}
               className="text-primary-600 hover:text-primary-500 font-medium transition-colors"
             >
               {isLogin 
