@@ -199,7 +199,18 @@ const LandingPage: React.FC = () => {
                 }}
                 className="text-xl md:text-2xl text-gray-700 font-medium"
               >
-                India's Community Support Network
+                <motion.span
+                  animate={{ 
+                    opacity: [0.7, 1, 0.7],
+                  }}
+                  transition={{
+                    duration: 3,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                  }}
+                >
+                  India's Community Support Network
+                </motion.span>
               </motion.p>
             </motion.div>
             
@@ -236,7 +247,7 @@ const LandingPage: React.FC = () => {
               >
                 <Link
                   to="/auth"
-                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm bg-white/70"
+                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm bg-white/80"
                 >
                   <Users className="h-6 w-6" />
                   <span>Become a Helper</span>
@@ -262,7 +273,7 @@ const LandingPage: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 1.4 + index * 0.1, duration: 0.5 }}
-                  className="text-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
+                  className="text-center bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
                 >
                   <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
                     {stat.value}
@@ -279,10 +290,10 @@ const LandingPage: React.FC = () => {
       <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10"></div>
         <div className="absolute inset-0">
-          <svg className="w-full h-full opacity-10" viewBox="0 0 1000 1000">
+          <svg className="w-full h-full opacity-15" viewBox="0 0 1000 1000">
             <defs>
               <pattern id="quotePattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-                <circle cx="50" cy="50" r="2" fill="white" opacity="0.3"/>
+                <circle cx="50" cy="50" r="2" fill="white" opacity="0.4"/>
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#quotePattern)" />
@@ -311,7 +322,7 @@ const LandingPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.2, duration: 0.6 }}
                 whileHover={{ y: -5 }}
-                className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20"
+                className="bg-white/15 backdrop-blur-sm rounded-2xl p-6 border border-white/20"
               >
                 <Quote className="h-8 w-8 text-yellow-300 mb-4" />
                 <blockquote className="text-lg italic mb-4 text-white leading-relaxed">
@@ -353,7 +364,7 @@ const LandingPage: React.FC = () => {
 
       {/* Categories Section */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-50/80 via-blue-50/60 to-orange-50/70"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-50/90 via-blue-50/70 to-orange-50/80"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
@@ -382,7 +393,7 @@ const LandingPage: React.FC = () => {
                     y: -10,
                     transition: { duration: 0.2 }
                   }}
-                  className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
+                  className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
                 >
                   <Link to={`/category/${category.id}`} className="block">
                     <motion.div
@@ -415,7 +426,7 @@ const LandingPage: React.FC = () => {
 
       {/* How It Works */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-purple-50/40 to-orange-50/60"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-orange-50/70"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
@@ -465,7 +476,7 @@ const LandingPage: React.FC = () => {
 
       {/* Emergency Features */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-orange-50/70 via-yellow-50/50 to-red-50/60"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-orange-50/80 via-yellow-50/60 to-red-50/70"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -524,7 +535,7 @@ const LandingPage: React.FC = () => {
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="bg-gradient-to-br from-orange-50/90 to-yellow-50/90 p-8 rounded-2xl backdrop-blur-sm border border-orange-100 shadow-lg"
+              className="bg-gradient-to-br from-orange-50/95 to-yellow-50/95 p-8 rounded-2xl backdrop-blur-sm border border-orange-100 shadow-lg"
             >
               <div className="text-center">
                 <motion.div
@@ -545,7 +556,7 @@ const LandingPage: React.FC = () => {
                 <p className="text-gray-700 mb-6">
                   Our community of verified helpers is available 24/7 to provide assistance when you need it most, from Kashmir to Kanyakumari.
                 </p>
-                <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100">
+                <div className="bg-white/95 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100">
                   <div className="flex items-center justify-center space-x-2 text-green-600">
                     <CheckCircle className="h-5 w-5" />
                     <span className="font-medium">99.9% Uptime Guarantee</span>
@@ -564,7 +575,7 @@ const LandingPage: React.FC = () => {
 
       {/* Testimonials */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-purple-50/40 to-pink-50/50"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-pink-50/60"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
@@ -588,7 +599,7 @@ const LandingPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.2, duration: 0.6 }}
                 whileHover={{ y: -5 }}
-                className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-gray-100"
+                className="bg-white/95 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-gray-100"
               >
                 <div className="flex items-center mb-4">
                   {[...Array(testimonial.rating)].map((_, i) => (
@@ -617,10 +628,10 @@ const LandingPage: React.FC = () => {
       <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10"></div>
         <div className="absolute inset-0">
-          <svg className="w-full h-full opacity-10" viewBox="0 0 1000 1000">
+          <svg className="w-full h-full opacity-15" viewBox="0 0 1000 1000">
             <defs>
               <radialGradient id="ctaPattern" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="white" stopOpacity="0.3"/>
+                <stop offset="0%" stopColor="white" stopOpacity="0.4"/>
                 <stop offset="100%" stopColor="white" stopOpacity="0"/>
               </radialGradient>
             </defs>
@@ -675,11 +686,11 @@ const LandingPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-12 relative">
-        <div className="absolute inset-0 opacity-5">
+        <div className="absolute inset-0 opacity-8">
           <svg className="w-full h-full" viewBox="0 0 1000 1000">
             <defs>
               <pattern id="footerPattern" x="0" y="0" width="50" height="50" patternUnits="userSpaceOnUse">
-                <circle cx="25" cy="25" r="1" fill="white" opacity="0.5"/>
+                <circle cx="25" cy="25" r="1" fill="white" opacity="0.6"/>
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#footerPattern)" />
