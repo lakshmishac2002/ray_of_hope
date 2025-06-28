@@ -45,7 +45,7 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           reject,
           {
             enableHighAccuracy: true,
-            timeout: 30000, // Increased from 10000 to 30000 (30 seconds)
+            timeout: 60000, // Increased to 60 seconds
             maximumAge: 300000 // 5 minutes
           }
         );
@@ -67,7 +67,7 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } else if (error.code === error.POSITION_UNAVAILABLE) {
         errorMessage = 'Location information unavailable';
       } else if (error.code === error.TIMEOUT) {
-        errorMessage = 'Location request timed out';
+        errorMessage = 'Location request timed out. Please try again or enter your location manually.';
       }
       
       setError(errorMessage);
