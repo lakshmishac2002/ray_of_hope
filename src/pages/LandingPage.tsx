@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Heart, 
@@ -19,8 +19,7 @@ import { motion } from 'framer-motion';
 import Header from '../components/Header';
 import AnimatedText from '../components/AnimatedText';
 import AnimatedSunLogo from '../components/AnimatedSunLogo';
-import InteractiveMap from '../components/InteractiveMap';
-import VolunteerDonation from '../components/VolunteerDonation';
+import { LazyInteractiveMap, LazyVolunteerDonation, MapLoadingFallback, ComponentLoadingFallback } from '../components/LazyComponents';
 
 const LandingPage: React.FC = () => {
   const [activeHelpers, setActiveHelpers] = useState(1247);
@@ -367,7 +366,9 @@ const LandingPage: React.FC = () => {
             />
           </div>
 
-          <InteractiveMap height="500px" showSearch={true} />
+          <Suspense fallback={<MapLoadingFallback />}>
+            <LazyInteractiveMap height="500px" showSearch={true} />
+          </Suspense>
         </div>
       </section>
 
@@ -575,7 +576,9 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Volunteer Donation Section */}
-      <VolunteerDonation />
+      <Suspense fallback={<ComponentLoadingFallback />}>
+        <LazyVolunteerDonation />
+      </Suspense>
 
       {/* Testimonials */}
       <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
