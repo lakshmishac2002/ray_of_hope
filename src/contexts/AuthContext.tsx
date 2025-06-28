@@ -1,22 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  isVerified: boolean;
-  role: 'helper' | 'requester' | 'both';
-  verificationData?: any;
-  aiVerificationScore?: number;
-}
+import { User, Session } from '@supabase/supabase-js';
+import { supabase, UserProfile, getUserProfile } from '../lib/supabase';
 
 interface AuthContextType {
   user: User | null;
+  profile: UserProfile | null;
+  session: Session | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (userData: Partial<User> & { password: string }) => Promise<void>;
-  logout: () => void;
+  signUp: (email: string, password: string, userData: { name: string; phone?: string; role?: string }) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   guestAccess: () => void;
 }
 
@@ -32,135 +26,191 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Safely check for existing session
-    const checkAuth = async () => {
+    // Get initial session
+    const getInitialSession = async () => {
       try {
-        const savedUser = localStorage.getItem('rayOfHopeUser');
-        if (savedUser) {
-          const parsedUser = JSON.parse(savedUser);
-          // Validate user object structure
-          if (parsedUser && parsedUser.id && parsedUser.name && parsedUser.email) {
-            setUser(parsedUser);
-          } else {
-            // Clear invalid user data
-            localStorage.removeItem('rayOfHopeUser');
-          }
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        
+        setSession(session);
+        setUser(session?.user ?? null);
+        
+        if (session?.user) {
+          await loadUserProfile(session.user.id);
         }
       } catch (error) {
-        console.error('Error checking auth:', error);
-        localStorage.removeItem('rayOfHopeUser');
+        console.error('Error getting initial session:', error);
       } finally {
         setIsLoading(false);
       }
     };
-    
-    checkAuth();
+
+    getInitialSession();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log('Auth state changed:', event, session?.user?.id);
+        
+        setSession(session);
+        setUser(session?.user ?? null);
+        
+        if (session?.user) {
+          await loadUserProfile(session.user.id);
+        } else {
+          setProfile(null);
+        }
+        
+        setIsLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const loadUserProfile = async (userId: string) => {
+    try {
+      const profileData = await getUserProfile(userId);
+      setProfile(profileData);
+    } catch (error) {
+      console.error('Error loading user profile:', error);
+      setProfile(null);
+    }
+  };
+
+  const signUp = async (email: string, password: string, userData: { name: string; phone?: string; role?: string }) => {
     try {
       setIsLoading(true);
-      // Simulate API call with error handling
-      await new Promise((resolve, reject) => {
-        setTimeout(() => {
-          if (Math.random() > 0.95) { // 5% chance of simulated error
-            reject(new Error('Network error'));
-          } else {
-            resolve(true);
-          }
-        }, 1000);
-      });
       
-      const mockUser: User = {
-        id: '1',
-        name: 'John Doe',
+      const { data, error } = await supabase.auth.signUp({
         email,
-        isVerified: true,
-        role: 'both',
-        aiVerificationScore: 0.95
-      };
-      
-      setUser(mockUser);
-      localStorage.setItem('rayOfHopeUser', JSON.stringify(mockUser));
-    } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+        password,
+        options: {
+          data: {
+            name: userData.name,
+            phone: userData.phone,
+            role: userData.role || 'both'
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      // Profile will be created automatically by the trigger
+      if (data.user) {
+        // Wait a moment for the trigger to complete
+        setTimeout(async () => {
+          await loadUserProfile(data.user!.id);
+        }, 1000);
+      }
+    } catch (error: any) {
+      console.error('Signup error:', error);
+      throw new Error(error.message || 'Failed to create account');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const signup = async (userData: Partial<User> & { password: string }) => {
+  const signIn = async (email: string, password: string) => {
     try {
       setIsLoading(true);
-      // Simulate API call with error handling
-      await new Promise((resolve, reject) => {
-        setTimeout(() => {
-          if (Math.random() > 0.95) { // 5% chance of simulated error
-            reject(new Error('Registration failed'));
-          } else {
-            resolve(true);
-          }
-        }, 1000);
+      
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
       });
-      
-      const newUser: User = {
-        id: Date.now().toString(),
-        name: userData.name || '',
-        email: userData.email || '',
-        phone: userData.phone,
-        isVerified: userData.isVerified || false,
-        role: userData.role || 'both',
-        verificationData: userData.verificationData,
-        aiVerificationScore: userData.verificationData?.confidence || 0
-      };
-      
-      setUser(newUser);
-      localStorage.setItem('rayOfHopeUser', JSON.stringify(newUser));
-    } catch (error) {
-      console.error('Signup error:', error);
-      throw error;
+
+      if (error) throw error;
+
+      if (data.user) {
+        await loadUserProfile(data.user.id);
+      }
+    } catch (error: any) {
+      console.error('Signin error:', error);
+      throw new Error(error.message || 'Failed to sign in');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = () => {
+  const signOut = async () => {
     try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
       setUser(null);
-      localStorage.removeItem('rayOfHopeUser');
-    } catch (error) {
-      console.error('Logout error:', error);
+      setProfile(null);
+      setSession(null);
+    } catch (error: any) {
+      console.error('Signout error:', error);
+      throw new Error(error.message || 'Failed to sign out');
+    }
+  };
+
+  const updateProfile = async (updates: Partial<UserProfile>) => {
+    try {
+      if (!user) throw new Error('No user logged in');
+
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .update(updates)
+        .eq('id', user.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      
+      setProfile(data);
+    } catch (error: any) {
+      console.error('Profile update error:', error);
+      throw new Error(error.message || 'Failed to update profile');
     }
   };
 
   const guestAccess = () => {
-    try {
-      const guestUser: User = {
-        id: 'guest-' + Date.now(),
-        name: 'Guest User',
-        email: '',
-        isVerified: false,
-        role: 'requester'
-      };
-      setUser(guestUser);
-    } catch (error) {
-      console.error('Guest access error:', error);
-    }
+    // For emergency access, we'll create a temporary guest state
+    // In a real app, you might want to create a temporary session
+    const guestUser = {
+      id: 'guest-' + Date.now(),
+      email: 'guest@rayofhope.com',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      aud: 'authenticated',
+      role: 'authenticated'
+    } as User;
+
+    const guestProfile = {
+      id: guestUser.id,
+      name: 'Guest User',
+      role: 'requester' as const,
+      is_verified: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    setUser(guestUser);
+    setProfile(guestProfile);
+  };
+
+  const value = {
+    user,
+    profile,
+    session,
+    isLoading,
+    signUp,
+    signIn,
+    signOut,
+    updateProfile,
+    guestAccess
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      isLoading,
-      login,
-      signup,
-      logout,
-      guestAccess
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

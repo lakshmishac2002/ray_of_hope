@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import AnimatedSunLogo from './AnimatedSunLogo';
 import AnimatedText from './AnimatedText';
 import RequestsFeedSidebar from './RequestsFeedSidebar';
+import NotificationBell from './NotificationBell';
 
 interface HeaderProps {
   transparent?: boolean;
@@ -18,13 +19,17 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const [isDonateModalOpen, setIsDonateModalOpen] = React.useState(false);
   const [isRequestsFeedOpen, setIsRequestsFeedOpen] = React.useState(false);
   const [donationAmount, setDonationAmount] = React.useState('');
-  const { user, logout } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-    setIsUserMenuOpen(false);
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      navigate('/');
+      setIsUserMenuOpen(false);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
 
   const emergencyNumbers = [
@@ -233,6 +238,17 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 </AnimatePresence>
               </motion.div>
 
+              {/* Notifications */}
+              {user && (
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.55, duration: 0.5 }}
+                >
+                  <NotificationBell />
+                </motion.div>
+              )}
+
               {/* User Menu */}
               {user ? (
                 <motion.div
@@ -248,7 +264,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                     className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 hover:bg-background-200"
                   >
                     <User className="h-5 w-5" />
-                    <span className="font-medium">{user.name}</span>
+                    <span className="font-medium">{profile?.name || 'User'}</span>
                     <ChevronDown className={`h-4 w-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                   </motion.button>
 
@@ -387,7 +403,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                           className="flex items-center space-x-2 text-gray-700 hover:text-orange-600 transition-colors"
                         >
                           <User className="h-5 w-5" />
-                          <span>{user.name}</span>
+                          <span>{profile?.name || 'User'}</span>
                         </Link>
                         <button
                           onClick={() => {
