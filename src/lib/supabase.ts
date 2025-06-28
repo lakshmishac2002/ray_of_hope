@@ -133,6 +133,21 @@ export const getUserProfile = async (userId: string) => {
   return data;
 };
 
+export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>) => {
+  // Use the database function for better security and validation
+  const { data, error } = await supabase.rpc('update_user_profile', {
+    profile_id: userId,
+    profile_name: updates.name,
+    profile_phone: updates.phone,
+    profile_bio: updates.bio,
+    profile_location: updates.location,
+    profile_emergency_contact: updates.emergency_contact
+  });
+
+  if (error) throw error;
+  return data;
+};
+
 export const createHelpRequest = async (request: Database['public']['Tables']['help_requests']['Insert']) => {
   const { data, error } = await supabase
     .from('help_requests')

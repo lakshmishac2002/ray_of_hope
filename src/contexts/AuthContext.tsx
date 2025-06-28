@@ -93,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         options: {
           data: {
             name: userData.name,
-            phone: userData.phone,
+            phone: userData.phone || '',
             role: userData.role || 'both'
           }
         }
@@ -101,9 +101,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) throw error;
 
-      // Profile will be created automatically by the trigger
+      // If user is created, update the profile with additional data
+      if (data.user && !data.user.email_confirmed_at) {
+        // For development, we'll create the profile immediately
+        // In production, this would happen after email confirmation
+        try {
+          const { error: profileError } = await supabase
+            .from('user_profiles')
+            .upsert({
+              id: data.user.id,
+              name: userData.name,
+              phone: userData.phone || '',
+              role: userData.role || 'both'
+            });
+
+          if (profileError) {
+            console.error('Profile creation error:', profileError);
+          }
+        } catch (profileErr) {
+          console.error('Failed to create profile:', profileErr);
+        }
+      }
+
+      // Wait a moment for the trigger to complete
       if (data.user) {
-        // Wait a moment for the trigger to complete
         setTimeout(async () => {
           await loadUserProfile(data.user!.id);
         }, 1000);
@@ -140,15 +161,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      setIsLoading(true);
       
+      // Clear state immediately for better UX
       setUser(null);
       setProfile(null);
       setSession(null);
+      
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Signout error:', error);
+        // Don't throw error for logout - user should still be logged out locally
+      }
     } catch (error: any) {
       console.error('Signout error:', error);
-      throw new Error(error.message || 'Failed to sign out');
+      // Don't throw error for logout - user should still be logged out locally
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -158,7 +187,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const { data, error } = await supabase
         .from('user_profiles')
-        .update(updates)
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
         .eq('id', user.id)
         .select()
         .single();
@@ -166,6 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) throw error;
       
       setProfile(data);
+      return data;
     } catch (error: any) {
       console.error('Profile update error:', error);
       throw new Error(error.message || 'Failed to update profile');
@@ -174,7 +207,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const guestAccess = () => {
     // For emergency access, we'll create a temporary guest state
-    // In a real app, you might want to create a temporary session
     const guestUser = {
       id: 'guest-' + Date.now(),
       email: 'guest@rayofhope.com',
