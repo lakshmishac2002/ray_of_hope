@@ -19,6 +19,7 @@ import { motion } from 'framer-motion';
 import Header from '../components/Header';
 import AnimatedText from '../components/AnimatedText';
 import AnimatedSunLogo from '../components/AnimatedSunLogo';
+import BackgroundElements from '../components/BackgroundElements';
 import { LazyInteractiveMap, LazyVolunteerDonation, MapLoadingFallback, ComponentLoadingFallback } from '../components/LazyComponents';
 
 const LandingPage: React.FC = () => {
@@ -147,50 +148,17 @@ const LandingPage: React.FC = () => {
     }
   ];
 
-  // Floating background elements
-  const floatingElements = Array.from({ length: 6 }, (_, i) => ({
-    id: i,
-    size: Math.random() * 100 + 50,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    delay: Math.random() * 2,
-  }));
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background-50 via-background-100 to-background-200">
-      {/* Floating Background Elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {floatingElements.map((element) => (
-          <motion.div
-            key={element.id}
-            className="absolute rounded-full bg-gradient-to-br from-yellow-100/30 to-orange-100/30 blur-xl"
-            style={{
-              width: element.size,
-              height: element.size,
-              left: `${element.x}%`,
-              top: `${element.y}%`,
-            }}
-            animate={{
-              y: [0, -20, 0],
-              x: [0, 10, 0],
-              scale: [1, 1.1, 1],
-            }}
-            transition={{
-              duration: 6 + element.delay,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: element.delay,
-            }}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen relative">
+      {/* Beautiful Background Elements */}
+      <BackgroundElements variant="hero" />
 
       {/* Header */}
       <Header transparent />
 
       {/* Hero Section */}
       <section className="relative pt-24 pb-16 overflow-hidden">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
           <div className="text-center">
             <motion.div
               initial={{ scale: 0, opacity: 0 }}
@@ -255,7 +223,7 @@ const LandingPage: React.FC = () => {
               >
                 <Link
                   to="/request-help"
-                  className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 shadow-lg hover:shadow-xl flex items-center space-x-2 min-w-[200px] justify-center"
+                  className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 shadow-lg hover:shadow-xl flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm"
                 >
                   <Heart className="h-6 w-6" />
                   <span>Request Help Now</span>
@@ -268,7 +236,7 @@ const LandingPage: React.FC = () => {
               >
                 <Link
                   to="/auth"
-                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm"
+                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm bg-white/70"
                 >
                   <Users className="h-6 w-6" />
                   <span>Become a Helper</span>
@@ -294,7 +262,7 @@ const LandingPage: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 1.4 + index * 0.1, duration: 0.5 }}
-                  className="text-center bg-white/70 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
+                  className="text-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
                 >
                   <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
                     {stat.value}
@@ -310,7 +278,17 @@ const LandingPage: React.FC = () => {
       {/* Inspirational Quotes Section */}
       <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="absolute inset-0">
+          <svg className="w-full h-full opacity-10" viewBox="0 0 1000 1000">
+            <defs>
+              <pattern id="quotePattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+                <circle cx="50" cy="50" r="2" fill="white" opacity="0.3"/>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#quotePattern)" />
+          </svg>
+        </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Words That Inspire Action"
@@ -350,8 +328,9 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Interactive Map Section */}
-      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 relative">
+        <BackgroundElements variant="default" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Live Community Activity Across India"
@@ -373,8 +352,9 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Categories Section */}
-      <section className="py-16 bg-background-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-50/80 via-blue-50/60 to-orange-50/70"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Get Help When You Need It Most"
@@ -402,7 +382,7 @@ const LandingPage: React.FC = () => {
                     y: -10,
                     transition: { duration: 0.2 }
                   }}
-                  className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-background-200 group cursor-pointer"
+                  className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
                 >
                   <Link to={`/category/${category.id}`} className="block">
                     <motion.div
@@ -434,8 +414,9 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* How It Works */}
-      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-purple-50/40 to-orange-50/60"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Help in 3 Simple Steps"
@@ -483,8 +464,9 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Emergency Features */}
-      <section className="py-16 bg-background-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-orange-50/70 via-yellow-50/50 to-red-50/60"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
@@ -542,7 +524,7 @@ const LandingPage: React.FC = () => {
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="bg-gradient-to-br from-orange-50 to-yellow-50 p-8 rounded-2xl backdrop-blur-sm border border-orange-100"
+              className="bg-gradient-to-br from-orange-50/90 to-yellow-50/90 p-8 rounded-2xl backdrop-blur-sm border border-orange-100 shadow-lg"
             >
               <div className="text-center">
                 <motion.div
@@ -563,7 +545,7 @@ const LandingPage: React.FC = () => {
                 <p className="text-gray-700 mb-6">
                   Our community of verified helpers is available 24/7 to provide assistance when you need it most, from Kashmir to Kanyakumari.
                 </p>
-                <div className="bg-white/80 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-background-200">
+                <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100">
                   <div className="flex items-center justify-center space-x-2 text-green-600">
                     <CheckCircle className="h-5 w-5" />
                     <span className="font-medium">99.9% Uptime Guarantee</span>
@@ -581,8 +563,9 @@ const LandingPage: React.FC = () => {
       </Suspense>
 
       {/* Testimonials */}
-      <section className="py-16 bg-gradient-to-r from-background-100 to-background-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/60 via-purple-50/40 to-pink-50/50"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Stories of Hope from India"
@@ -605,7 +588,7 @@ const LandingPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.2, duration: 0.6 }}
                 whileHover={{ y: -5 }}
-                className="bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-background-200"
+                className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-gray-100"
               >
                 <div className="flex items-center mb-4">
                   {[...Array(testimonial.rating)].map((_, i) => (
@@ -633,7 +616,26 @@ const LandingPage: React.FC = () => {
       {/* CTA Section */}
       <section className="py-16 bg-gradient-to-r from-orange-600 to-yellow-600 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10"></div>
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="absolute inset-0">
+          <svg className="w-full h-full opacity-10" viewBox="0 0 1000 1000">
+            <defs>
+              <radialGradient id="ctaPattern" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="white" stopOpacity="0.3"/>
+                <stop offset="100%" stopColor="white" stopOpacity="0"/>
+              </radialGradient>
+            </defs>
+            {Array.from({ length: 20 }).map((_, i) => (
+              <circle
+                key={i}
+                cx={Math.random() * 1000}
+                cy={Math.random() * 1000}
+                r={Math.random() * 50 + 10}
+                fill="url(#ctaPattern)"
+              />
+            ))}
+          </svg>
+        </div>
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
           <AnimatedText
             text="Ready to Make a Difference in India?"
             className="text-3xl md:text-4xl font-bold mb-6"
@@ -654,7 +656,7 @@ const LandingPage: React.FC = () => {
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
               <Link
                 to="/request-help"
-                className="bg-white text-orange-600 px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl"
+                className="bg-white text-orange-600 px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl backdrop-blur-sm"
               >
                 Get Help Now
               </Link>
@@ -662,7 +664,7 @@ const LandingPage: React.FC = () => {
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
               <Link
                 to="/auth"
-                className="border-2 border-white text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-all duration-300"
+                className="border-2 border-white text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-all duration-300 backdrop-blur-sm"
               >
                 Start Helping Others
               </Link>
@@ -672,8 +674,18 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <footer className="bg-gray-900 text-white py-12 relative">
+        <div className="absolute inset-0 opacity-5">
+          <svg className="w-full h-full" viewBox="0 0 1000 1000">
+            <defs>
+              <pattern id="footerPattern" x="0" y="0" width="50" height="50" patternUnits="userSpaceOnUse">
+                <circle cx="25" cy="25" r="1" fill="white" opacity="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#footerPattern)" />
+          </svg>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-3 mb-4">

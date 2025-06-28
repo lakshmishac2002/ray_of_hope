@@ -23,6 +23,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
 import AnimatedText from '../components/AnimatedText';
 import AnimatedSunLogo from '../components/AnimatedSunLogo';
+import BackgroundElements from '../components/BackgroundElements';
 
 interface HelpRequest {
   id: string;
@@ -236,10 +237,13 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen relative">
+      {/* Beautiful Background Elements */}
+      <BackgroundElements variant="dashboard" />
+      
       <Header />
       
-      <div className="pt-24 pb-12">
+      <div className="pt-24 pb-12 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Ray of Hope Hero Section */}
           <ViewportAnimation animationType="fadeUp">
@@ -247,7 +251,7 @@ const Dashboard: React.FC = () => {
               {/* Background Glow Effect */}
               <div className="absolute inset-0 bg-gradient-to-r from-yellow-100/30 via-orange-100/40 to-yellow-100/30 rounded-3xl blur-3xl -z-10"></div>
               
-              <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-12 shadow-lg border border-orange-100">
+              <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-12 shadow-lg border border-orange-100">
                 {/* Logo and Title Container */}
                 <div className="flex flex-col md:flex-row items-center justify-center space-y-6 md:space-y-0 md:space-x-8 mb-8">
                   <AnimatedSunLogo size="xl" />
@@ -284,19 +288,19 @@ const Dashboard: React.FC = () => {
                 
                 {/* Stats Bar */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                  <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
                     <div className="text-3xl font-bold text-orange-600">{filteredRequests.length}</div>
                     <div className="text-gray-600 font-medium">Active Requests</div>
                   </div>
-                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                  <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
                     <div className="text-3xl font-bold text-green-600">24/7</div>
                     <div className="text-gray-600 font-medium">Available</div>
                   </div>
-                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
-                    <div className="text-3xl font-bold text-blue-600">&lt;3min</div>
+                  <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
+                    <div className="text-3xl font-bold text-blue-600"><3min</div>
                     <div className="text-gray-600 font-medium">Avg Response</div>
                   </div>
-                  <div className="text-center bg-white/80 rounded-2xl p-4 shadow-sm">
+                  <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
                     <div className="text-3xl font-bold text-purple-600">1,247</div>
                     <div className="text-gray-600 font-medium">Active Helpers</div>
                   </div>
@@ -343,7 +347,7 @@ const Dashboard: React.FC = () => {
             {/* Filters Sidebar */}
             <ViewportAnimation animationType="slideLeft" delay={0.4}>
               <div className="lg:col-span-1">
-                <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
+                <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-6 sticky top-24 border border-gray-100">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Filters</h3>
                   
                   {/* Search */}
@@ -357,7 +361,7 @@ const Dashboard: React.FC = () => {
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                         placeholder="Search requests..."
                       />
                     </div>
@@ -397,7 +401,7 @@ const Dashboard: React.FC = () => {
                     <select
                       value={selectedUrgency}
                       onChange={(e) => setSelectedUrgency(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                     >
                       <option value="all">All Urgency Levels</option>
                       <option value="critical">Critical</option>
@@ -418,7 +422,7 @@ const Dashboard: React.FC = () => {
                 </div>
               ) : filteredRequests.length === 0 ? (
                 <ViewportAnimation animationType="fadeUp" delay={0.6}>
-                  <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+                  <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-12 text-center border border-gray-100">
                     <Heart className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                     <h3 className="text-xl font-semibold text-gray-900 mb-2">No requests found</h3>
                     <p className="text-gray-600 mb-6">
@@ -448,7 +452,7 @@ const Dashboard: React.FC = () => {
                         animationType="fadeUp"
                         delay={0.6 + index * 0.1}
                       >
-                        <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                        <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow border border-gray-100">
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex items-start space-x-4">
                               <div className={`${categoryColor} p-3 rounded-xl`}>

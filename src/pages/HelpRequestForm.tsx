@@ -19,6 +19,7 @@ import { useLocation } from '../contexts/LocationContext';
 import Header from '../components/Header';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
+import BackgroundElements from '../components/BackgroundElements';
 
 interface HelpRequest {
   category: string;
@@ -213,14 +214,17 @@ const HelpRequestForm: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen relative">
+      {/* Beautiful Background Elements */}
+      <BackgroundElements variant="emergency" />
+      
       <Header />
       
-      <div className="pt-24 pb-12">
+      <div className="pt-24 pb-12 relative z-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Emergency Banner */}
           <ViewportAnimation animationType="fadeUp">
-            <div className="bg-red-500 text-white p-4 rounded-lg mb-6 flex items-center justify-between">
+            <div className="bg-red-500/90 backdrop-blur-sm text-white p-4 rounded-lg mb-6 flex items-center justify-between border border-red-400">
               <div className="flex items-center space-x-3">
                 <AlertTriangle className="h-6 w-6" />
                 <div>
@@ -272,7 +276,7 @@ const HelpRequestForm: React.FC = () => {
           </ViewportAnimation>
 
           <ViewportAnimation animationType="fadeUp" delay={0.2}>
-            <div className="bg-white rounded-2xl shadow-lg p-8">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-gray-100">
               {/* Step 1: Category Selection */}
               {currentStep === 1 && (
                 <div>
@@ -290,7 +294,7 @@ const HelpRequestForm: React.FC = () => {
                         >
                           <button
                             onClick={() => handleCategorySelect(category.id)}
-                            className="p-6 border-2 border-gray-200 rounded-xl hover:border-orange-300 hover:shadow-lg transition-all duration-300 text-left group"
+                            className="p-6 border-2 border-gray-200 rounded-xl hover:border-orange-300 hover:shadow-lg transition-all duration-300 text-left group bg-white/70 backdrop-blur-sm"
                           >
                             <div className={`${category.color} w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
                               <Icon className="h-8 w-8 text-white" />
@@ -330,7 +334,7 @@ const HelpRequestForm: React.FC = () => {
                           type="text"
                           value={formData.title}
                           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                           placeholder="e.g., Need help with groceries, Medical emergency, etc."
                           maxLength={100}
                         />
@@ -347,7 +351,7 @@ const HelpRequestForm: React.FC = () => {
                           <textarea
                             value={formData.description}
                             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none bg-white/70 backdrop-blur-sm"
                             rows={4}
                             placeholder="Please provide details about what help you need, when you need it, and any other relevant information..."
                           />
@@ -444,7 +448,7 @@ const HelpRequestForm: React.FC = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Attachments (Optional)
                         </label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-300 transition-colors">
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-300 transition-colors bg-white/50 backdrop-blur-sm">
                           <input
                             type="file"
                             multiple
@@ -464,7 +468,7 @@ const HelpRequestForm: React.FC = () => {
                         {formData.attachments.length > 0 && (
                           <div className="mt-4 space-y-2">
                             {formData.attachments.map((file, index) => (
-                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg">
                                 <div className="flex items-center space-x-3">
                                   <Camera className="h-5 w-5 text-gray-400" />
                                   <span className="text-sm text-gray-700">{file.name}</span>
@@ -558,7 +562,7 @@ const HelpRequestForm: React.FC = () => {
                   <div className="space-y-6">
                     {/* Request Summary */}
                     <ViewportAnimation animationType="fadeUp" delay={0.1}>
-                      <div className="bg-gray-50 p-6 rounded-lg">
+                      <div className="bg-gray-50/80 backdrop-blur-sm p-6 rounded-lg">
                         <div className="flex items-start justify-between mb-4">
                           <div>
                             <h3 className="text-lg font-semibold text-gray-900">{formData.title}</h3>
@@ -610,7 +614,7 @@ const HelpRequestForm: React.FC = () => {
 
                     {/* Expected Response Time */}
                     <ViewportAnimation animationType="fadeUp" delay={0.2}>
-                      <div className="bg-blue-50 p-4 rounded-lg flex items-center space-x-3">
+                      <div className="bg-blue-50/80 backdrop-blur-sm p-4 rounded-lg flex items-center space-x-3">
                         <Clock className="h-6 w-6 text-blue-600" />
                         <div>
                           <h4 className="font-medium text-blue-900">Expected Response Time</h4>

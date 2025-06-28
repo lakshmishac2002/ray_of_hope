@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 import AnimatedSunLogo from '../components/AnimatedSunLogo';
 import AnimatedText from '../components/AnimatedText';
+import BackgroundElements from '../components/BackgroundElements';
 import AIVerification from '../components/AIVerification';
 
 const AuthPage: React.FC = () => {
@@ -102,33 +103,9 @@ const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background-50 via-background-100 to-background-200 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Floating Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-full bg-gradient-to-br from-primary-100/30 to-secondary-100/30 blur-xl"
-            style={{
-              width: Math.random() * 200 + 100,
-              height: Math.random() * 200 + 100,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-            }}
-            animate={{
-              y: [0, -30, 0],
-              x: [0, 20, 0],
-              scale: [1, 1.2, 1],
-            }}
-            transition={{
-              duration: 8 + i * 2,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: i * 2,
-            }}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      {/* Beautiful Background Elements */}
+      <BackgroundElements variant="auth" />
 
       <div className="max-w-md w-full space-y-8 relative z-10">
         {/* Header */}
@@ -176,7 +153,7 @@ const AuthPage: React.FC = () => {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl p-8 border border-background-200"
+          className="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-8 border border-orange-100"
         >
           {errors.general && (
             <motion.div
@@ -206,7 +183,7 @@ const AuthPage: React.FC = () => {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm ${
+                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
                       errors.name ? 'border-primary-300' : 'border-gray-300'
                     }`}
                     placeholder="Enter your full name"
@@ -231,7 +208,7 @@ const AuthPage: React.FC = () => {
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm ${
+                  className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
                     errors.email ? 'border-primary-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your email"
@@ -256,7 +233,7 @@ const AuthPage: React.FC = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm"
                     placeholder="Enter your phone number"
                   />
                 </div>
@@ -278,7 +255,7 @@ const AuthPage: React.FC = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm ${
+                  className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
                     errors.password ? 'border-primary-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your password"
@@ -312,7 +289,7 @@ const AuthPage: React.FC = () => {
                     type="password"
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/50 backdrop-blur-sm ${
+                    className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
                       errors.confirmPassword ? 'border-primary-300' : 'border-gray-300'
                     }`}
                     placeholder="Confirm your password"
@@ -342,7 +319,7 @@ const AuthPage: React.FC = () => {
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.6 + index * 0.1 }}
-                      className="flex items-center space-x-3 cursor-pointer p-2 rounded-lg hover:bg-background-100/50 transition-colors"
+                      className="flex items-center space-x-3 cursor-pointer p-2 rounded-lg hover:bg-orange-50/50 transition-colors"
                     >
                       <input
                         type="radio"
@@ -365,7 +342,7 @@ const AuthPage: React.FC = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.6 }}
-                className="bg-blue-50 border border-blue-200 rounded-lg p-4"
+                className="bg-blue-50/80 border border-blue-200 rounded-lg p-4 backdrop-blur-sm"
               >
                 <div className="flex items-start space-x-3">
                   <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
@@ -418,7 +395,7 @@ const AuthPage: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSocialLogin('google')}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/50 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/80 transition-all duration-200"
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200"
               >
                 <span>Google</span>
               </motion.button>
@@ -426,7 +403,7 @@ const AuthPage: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSocialLogin('facebook')}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/50 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/80 transition-all duration-200"
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200"
               >
                 <span>Facebook</span>
               </motion.button>
@@ -438,7 +415,7 @@ const AuthPage: React.FC = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9, duration: 0.5 }}
-            className="mt-6 p-4 bg-gradient-to-r from-warning-50 to-warning-100 border border-warning-200 rounded-lg"
+            className="mt-6 p-4 bg-gradient-to-r from-warning-50/80 to-warning-100/80 border border-warning-200 rounded-lg backdrop-blur-sm"
           >
             <h3 className="text-sm font-medium text-warning-800 mb-2">Emergency Access</h3>
             <p className="text-sm text-warning-700 mb-3">
