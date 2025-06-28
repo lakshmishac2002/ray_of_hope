@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Phone, User, LogOut, ChevronDown, Heart } from 'lucide-react';
+import { Menu, X, Phone, User, LogOut, ChevronDown, Heart, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import AnimatedSunLogo from './AnimatedSunLogo';
 import AnimatedText from './AnimatedText';
+import RequestsFeedSidebar from './RequestsFeedSidebar';
 
 interface HeaderProps {
   transparent?: boolean;
@@ -15,6 +16,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const [isEmergencyOpen, setIsEmergencyOpen] = React.useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = React.useState(false);
   const [isDonateModalOpen, setIsDonateModalOpen] = React.useState(false);
+  const [isRequestsFeedOpen, setIsRequestsFeedOpen] = React.useState(false);
   const [donationAmount, setDonationAmount] = React.useState('');
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -138,6 +140,25 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 >
                   Request Help
                 </Link>
+              </motion.div>
+
+              {/* Live Requests Feed Button */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.42, duration: 0.5 }}
+              >
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setIsRequestsFeedOpen(true)}
+                  className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl relative"
+                >
+                  <List className="h-4 w-4" />
+                  <span>Live Feed</span>
+                  {/* Live indicator */}
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                </motion.button>
               </motion.div>
 
               {/* Donate Button */}
@@ -314,6 +335,18 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                     Request Help
                   </Link>
                   
+                  {/* Mobile Live Feed Button */}
+                  <button
+                    onClick={() => {
+                      setIsRequestsFeedOpen(true);
+                      setIsMenuOpen(false);
+                    }}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center flex items-center justify-center space-x-2"
+                  >
+                    <List className="h-4 w-4" />
+                    <span>Live Feed</span>
+                  </button>
+                  
                   {/* Mobile Donate Button */}
                   <button
                     onClick={() => {
@@ -394,6 +427,12 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
           />
         )}
       </motion.header>
+
+      {/* Requests Feed Sidebar */}
+      <RequestsFeedSidebar 
+        isOpen={isRequestsFeedOpen} 
+        onClose={() => setIsRequestsFeedOpen(false)} 
+      />
 
       {/* Donation Modal */}
       <AnimatePresence>
