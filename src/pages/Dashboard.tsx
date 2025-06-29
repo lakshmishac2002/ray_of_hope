@@ -17,6 +17,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { getHelpRequests, createHelpResponse } from '../lib/supabase';
 import Header from '../components/Header';
 import StatusBadge from '../components/StatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -31,20 +32,30 @@ interface HelpRequest {
   description: string;
   category: 'emergency' | 'medical' | 'disaster' | 'community';
   urgency: 'low' | 'medium' | 'high' | 'critical';
-  status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
-  location: {
-    address: string;
-    distance: number;
-  };
-  requester: {
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  location_lat?: number;
+  location_lng?: number;
+  location_address?: string;
+  user_id: string;
+  contact_method: string;
+  is_anonymous: boolean;
+  max_helpers: number;
+  created_at: string;
+  updated_at: string;
+  user_profiles?: {
     name: string;
-    isAnonymous: boolean;
-    rating: number;
+    is_verified: boolean;
+    location?: string;
   };
-  timePosted: string;
-  responseTime: string;
-  helpersCount: number;
-  maxHelpers: number;
+  help_responses?: Array<{
+    id: string;
+    helper_id: string;
+    status: string;
+    user_profiles: {
+      name: string;
+      is_verified: boolean;
+    };
+  }>;
 }
 
 const Dashboard: React.FC = () => {
@@ -58,80 +69,7 @@ const Dashboard: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedUrgency, setSelectedUrgency] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
-
-  // Mock data - in real app, this would come from API
-  const mockRequests: HelpRequest[] = [
-    {
-      id: '1',
-      title: 'Need help with groceries for elderly neighbor',
-      description: 'My elderly neighbor needs someone to pick up groceries. She has mobility issues and cannot go out.',
-      category: 'community',
-      urgency: 'medium',
-      status: 'pending',
-      location: { address: 'Bandra West, Mumbai', distance: 0.5 },
-      requester: { name: 'Priya Sharma', isAnonymous: false, rating: 4.8 },
-      timePosted: '5 minutes ago',
-      responseTime: '15-30 min',
-      helpersCount: 2,
-      maxHelpers: 1
-    },
-    {
-      id: '2',
-      title: 'Medical emergency - need ride to hospital',
-      description: 'Having chest pains, need immediate transportation to emergency room. Ambulance not available.',
-      category: 'medical',
-      urgency: 'critical',
-      status: 'in-progress',
-      location: { address: 'Andheri East, Mumbai', distance: 1.2 },
-      requester: { name: 'Anonymous', isAnonymous: true, rating: 0 },
-      timePosted: '2 minutes ago',
-      responseTime: '2-5 min',
-      helpersCount: 1,
-      maxHelpers: 1
-    },
-    {
-      id: '3',
-      title: 'Flood damage cleanup assistance needed',
-      description: 'Basement flooded after heavy rain. Need help moving furniture and cleaning up water damage.',
-      category: 'disaster',
-      urgency: 'high',
-      status: 'pending',
-      location: { address: 'Worli, Mumbai', distance: 2.1 },
-      requester: { name: 'Rajesh Kumar', isAnonymous: false, rating: 4.9 },
-      timePosted: '15 minutes ago',
-      responseTime: '5-15 min',
-      helpersCount: 3,
-      maxHelpers: 4
-    },
-    {
-      id: '4',
-      title: 'Car broke down on highway',
-      description: 'Car broke down on Western Express Highway. Need someone to help with jump start or tow to nearest service station.',
-      category: 'emergency',
-      urgency: 'high',
-      status: 'pending',
-      location: { address: 'Western Express Highway, Mumbai', distance: 3.5 },
-      requester: { name: 'Anita Patel', isAnonymous: false, rating: 4.7 },
-      timePosted: '8 minutes ago',
-      responseTime: '5-15 min',
-      helpersCount: 0,
-      maxHelpers: 1
-    },
-    {
-      id: '5',
-      title: 'Help with moving furniture',
-      description: 'Moving to new apartment this weekend. Need 2-3 people to help load and unload truck.',
-      category: 'community',
-      urgency: 'low',
-      status: 'pending',
-      location: { address: 'Powai, Mumbai', distance: 1.8 },
-      requester: { name: 'Vikram Singh', isAnonymous: false, rating: 4.6 },
-      timePosted: '1 hour ago',
-      responseTime: '30-60 min',
-      helpersCount: 1,
-      maxHelpers: 3
-    }
-  ];
+  const [error, setError] = useState<string | null>(null);
 
   const categories = [
     { id: 'all', label: 'All Categories', icon: Heart },
@@ -147,16 +85,7 @@ const Dashboard: React.FC = () => {
       return;
     }
 
-    // Simulate API call
-    const loadRequests = async () => {
-      setIsLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setRequests(mockRequests);
-      setFilteredRequests(mockRequests);
-      setIsLoading(false);
-    };
-
-    loadRequests();
+    loadHelpRequests();
   }, [user, navigate]);
 
   useEffect(() => {
@@ -167,7 +96,7 @@ const Dashboard: React.FC = () => {
       filtered = filtered.filter(request =>
         request.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         request.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        request.location.address.toLowerCase().includes(searchTerm.toLowerCase())
+        request.location_address?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -185,11 +114,33 @@ const Dashboard: React.FC = () => {
       if (urgencyOrder[a.urgency] !== urgencyOrder[b.urgency]) {
         return urgencyOrder[b.urgency] - urgencyOrder[a.urgency];
       }
-      return new Date(a.timePosted).getTime() - new Date(b.timePosted).getTime();
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
 
     setFilteredRequests(filtered);
   }, [requests, searchTerm, selectedCategory, selectedUrgency]);
+
+  const loadHelpRequests = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      console.log('Loading help requests...');
+      
+      const data = await getHelpRequests({
+        status: undefined, // Get all statuses
+        limit: 50
+      });
+      
+      console.log('Loaded help requests:', data);
+      setRequests(data || []);
+    } catch (err: any) {
+      console.error('Error loading help requests:', err);
+      setError(err.message || 'Failed to load help requests');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getCategoryIcon = (category: string) => {
     const categoryMap = {
@@ -211,21 +162,92 @@ const Dashboard: React.FC = () => {
     return colorMap[category as keyof typeof colorMap] || 'bg-gray-500';
   };
 
-  const handleOfferHelp = (requestId: string) => {
-    // In real app, this would make API call
-    alert('Help offer sent! The requester will be notified.');
+  const getUrgencyColor = (urgency: string) => {
+    const colors = {
+      critical: 'bg-red-100 text-red-800',
+      high: 'bg-orange-100 text-orange-800',
+      medium: 'bg-yellow-100 text-yellow-800',
+      low: 'bg-green-100 text-green-800'
+    };
+    return colors[urgency as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+  };
+
+  const getTimeAgo = (dateString: string) => {
+    const now = new Date();
+    const date = new Date(dateString);
+    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes} min ago`;
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+  };
+
+  const calculateDistance = (lat1?: number, lng1?: number, lat2?: number, lng2?: number) => {
+    if (!lat1 || !lng1 || !lat2 || !lng2) return 'Unknown';
+    
+    // Haversine formula for calculating distance
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const distance = R * c;
+    
+    return distance < 1 ? `${Math.round(distance * 1000)}m` : `${distance.toFixed(1)}km`;
+  };
+
+  const handleOfferHelp = async (requestId: string) => {
+    if (!user) {
+      alert('Please sign in to offer help');
+      return;
+    }
+
+    try {
+      console.log('Offering help for request:', requestId);
+      
+      const responseData = {
+        request_id: requestId,
+        helper_id: user.id,
+        message: 'I can help with this request. I am available and ready to assist.',
+        status: 'pending'
+      };
+
+      const response = await createHelpResponse(responseData);
+      console.log('Help response created:', response);
+      
+      alert('✅ Your offer to help has been sent! The requester will be notified and can contact you through the app.');
+      
+      // Refresh the requests to show updated helper count
+      await loadHelpRequests();
+    } catch (error: any) {
+      console.error('Error offering help:', error);
+      
+      let errorMessage = 'Failed to send help offer. Please try again.';
+      
+      if (error.message?.includes('duplicate') || error.message?.includes('already exists')) {
+        errorMessage = 'You have already offered to help with this request.';
+      } else if (error.message?.includes('helper_id')) {
+        errorMessage = 'Authentication error. Please sign in again.';
+      }
+      
+      alert(`❌ ${errorMessage}`);
+    }
   };
 
   const handleContactRequester = (requestId: string) => {
     // In real app, this would open chat or call
-    alert('Opening communication with requester...');
+    alert('💬 Opening communication with requester... (Feature coming soon)');
   };
 
   const refreshFeed = async () => {
-    setIsLoading(true);
-    // Simulate refresh
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLoading(false);
+    await loadHelpRequests();
   };
 
   if (!user) {
@@ -297,7 +319,7 @@ const Dashboard: React.FC = () => {
                     <div className="text-gray-600 font-medium">Available</div>
                   </div>
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
-                    <div className="text-3xl font-bold text-blue-600">&lt;3min</div>
+                    <div className="text-3xl font-bold text-blue-600"><3min</div>
                     <div className="text-gray-600 font-medium">Avg Response</div>
                   </div>
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
@@ -416,6 +438,21 @@ const Dashboard: React.FC = () => {
 
             {/* Requests Feed */}
             <div className="lg:col-span-3">
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                    <span className="text-red-800">{error}</span>
+                  </div>
+                  <button
+                    onClick={loadHelpRequests}
+                    className="mt-2 text-red-600 hover:text-red-700 underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+
               {isLoading ? (
                 <div className="flex justify-center items-center h-64">
                   <LoadingSpinner size="lg" />
@@ -445,6 +482,9 @@ const Dashboard: React.FC = () => {
                   {filteredRequests.map((request, index) => {
                     const CategoryIcon = getCategoryIcon(request.category);
                     const categoryColor = getCategoryColor(request.category);
+                    const helpersCount = request.help_responses?.length || 0;
+                    const isMyRequest = request.user_id === user.id;
+                    const hasOfferedHelp = request.help_responses?.some(response => response.helper_id === user.id);
                     
                     return (
                       <ViewportAnimation
@@ -468,16 +508,25 @@ const Dashboard: React.FC = () => {
                                 <div className="flex items-center space-x-4 text-sm text-gray-500">
                                   <div className="flex items-center space-x-1">
                                     <MapPin className="h-4 w-4" />
-                                    <span>{request.location.address} • {request.location.distance} km</span>
+                                    <span>
+                                      {request.location_address || 'Location not specified'} 
+                                      {request.location_lat && request.location_lng && ' • '}
+                                      {request.location_lat && request.location_lng && 
+                                        calculateDistance(request.location_lat, request.location_lng, 19.0760, 72.8777)
+                                      }
+                                    </span>
                                   </div>
                                   <div className="flex items-center space-x-1">
                                     <Clock className="h-4 w-4" />
-                                    <span>{request.timePosted}</span>
+                                    <span>{getTimeAgo(request.created_at)}</span>
                                   </div>
-                                  {!request.requester.isAnonymous && (
+                                  {!request.is_anonymous && request.user_profiles && (
                                     <div className="flex items-center space-x-1">
                                       <User className="h-4 w-4" />
-                                      <span>{request.requester.name}</span>
+                                      <span>{request.user_profiles.name}</span>
+                                      {request.user_profiles.is_verified && (
+                                        <span className="text-green-600">✓</span>
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -485,12 +534,7 @@ const Dashboard: React.FC = () => {
                             </div>
                             <div className="flex flex-col items-end space-y-2">
                               <StatusBadge status={request.status} />
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                request.urgency === 'critical' ? 'bg-red-100 text-red-800' :
-                                request.urgency === 'high' ? 'bg-orange-100 text-orange-800' :
-                                request.urgency === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                                'bg-green-100 text-green-800'
-                              }`}>
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getUrgencyColor(request.urgency)}`}>
                                 {request.urgency.charAt(0).toUpperCase() + request.urgency.slice(1)}
                               </span>
                             </div>
@@ -499,31 +543,42 @@ const Dashboard: React.FC = () => {
                           <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                             <div className="flex items-center space-x-4 text-sm text-gray-600">
                               <span>
-                                Expected response: <strong>{request.responseTime}</strong>
+                                Contact: <strong>{request.contact_method}</strong>
                               </span>
                               <span>
-                                Helpers: <strong>{request.helpersCount}/{request.maxHelpers}</strong>
+                                Helpers: <strong>{helpersCount}/{request.max_helpers}</strong>
                               </span>
+                              {request.urgency === 'critical' && (
+                                <span className="text-red-600 font-medium">🚨 URGENT</span>
+                              )}
                             </div>
                             
                             <div className="flex items-center space-x-3">
-                              <button
-                                onClick={() => handleContactRequester(request.id)}
-                                className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                              >
-                                <MessageCircle className="h-4 w-4" />
-                                <span>Message</span>
-                              </button>
-                              <button
-                                onClick={() => handleOfferHelp(request.id)}
-                                disabled={request.helpersCount >= request.maxHelpers}
-                                className="flex items-center space-x-2 px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <Heart className="h-4 w-4" />
-                                <span>
-                                  {request.helpersCount >= request.maxHelpers ? 'Full' : 'Offer Help'}
-                                </span>
-                              </button>
+                              {!isMyRequest && (
+                                <>
+                                  <button
+                                    onClick={() => handleContactRequester(request.id)}
+                                    className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                                  >
+                                    <MessageCircle className="h-4 w-4" />
+                                    <span>Message</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleOfferHelp(request.id)}
+                                    disabled={helpersCount >= request.max_helpers || hasOfferedHelp}
+                                    className="flex items-center space-x-2 px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <Heart className="h-4 w-4" />
+                                    <span>
+                                      {hasOfferedHelp ? 'Help Offered' : 
+                                       helpersCount >= request.max_helpers ? 'Full' : 'Offer Help'}
+                                    </span>
+                                  </button>
+                                </>
+                              )}
+                              {isMyRequest && (
+                                <span className="text-sm text-blue-600 font-medium">Your Request</span>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
+import { createHelpRequest } from '../lib/supabase';
 import Header from '../components/Header';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
@@ -113,6 +114,20 @@ const HelpRequestForm: React.FC = () => {
     }
   }, [locationPermissionRequested]);
 
+  // Update form location when location context changes
+  useEffect(() => {
+    if (location) {
+      setFormData(prev => ({
+        ...prev,
+        location: {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          address: location.address || 'Current Location'
+        }
+      }));
+    }
+  }, [location]);
+
   const handleLocationRequest = async () => {
     try {
       await requestLocation();
@@ -186,19 +201,79 @@ const HelpRequestForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    // For critical/emergency requests, show immediate response
-    if (formData.urgency === 'critical') {
-      alert('Emergency request submitted! Helpers in your area have been notified. Expected response time: 2-5 minutes. Emergency services (112) have also been alerted.');
-    } else {
-      alert('Help request submitted successfully! You will be notified when helpers respond.');
+    
+    if (!user) {
+      alert('Please sign in to submit a help request');
+      navigate('/auth');
+      return;
     }
 
-    navigate('/dashboard');
+    if (!formData.title.trim() || !formData.description.trim()) {
+      alert('Please fill in all required fields');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Prepare the help request data for database
+      const helpRequestData = {
+        user_id: user.id,
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
+        urgency: formData.urgency,
+        status: 'pending' as const,
+        location_lat: formData.location?.latitude || null,
+        location_lng: formData.location?.longitude || null,
+        location_address: formData.location?.address || null,
+        contact_method: formData.contactMethod,
+        is_anonymous: formData.isAnonymous,
+        max_helpers: formData.urgency === 'critical' ? 3 : formData.urgency === 'high' ? 2 : 1,
+        attachments: formData.attachments.map(file => ({
+          name: file.name,
+          size: file.size,
+          type: file.type
+        }))
+      };
+
+      console.log('Creating help request with data:', helpRequestData);
+
+      // Create the help request in the database
+      const createdRequest = await createHelpRequest(helpRequestData);
+      
+      console.log('Help request created successfully:', createdRequest);
+
+      // Show success message based on urgency
+      if (formData.urgency === 'critical') {
+        alert('🚨 CRITICAL REQUEST SUBMITTED!\n\nYour emergency request has been submitted and helpers in your area are being notified immediately. Expected response time: 2-5 minutes.\n\nEmergency services (112) have also been alerted if applicable.');
+      } else if (formData.urgency === 'high') {
+        alert('⚡ HIGH PRIORITY REQUEST SUBMITTED!\n\nYour urgent help request has been posted. Helpers nearby are being notified. Expected response time: 5-15 minutes.');
+      } else {
+        alert('✅ HELP REQUEST SUBMITTED!\n\nYour request has been posted successfully. You will be notified when helpers respond. Expected response time: 15-60 minutes.');
+      }
+
+      // Navigate to dashboard to see the request
+      navigate('/dashboard');
+
+    } catch (error: any) {
+      console.error('Error creating help request:', error);
+      
+      let errorMessage = 'Failed to submit help request. Please try again.';
+      
+      if (error.message?.includes('user_id')) {
+        errorMessage = 'Authentication error. Please sign in again.';
+        navigate('/auth');
+      } else if (error.message?.includes('category')) {
+        errorMessage = 'Please select a valid category for your request.';
+      } else if (error.message?.includes('title') || error.message?.includes('description')) {
+        errorMessage = 'Please provide both a title and description for your request.';
+      }
+      
+      alert(`❌ Error: ${errorMessage}\n\nDetails: ${error.message}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const emergencyCall = () => {
@@ -337,6 +412,7 @@ const HelpRequestForm: React.FC = () => {
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                           placeholder="e.g., Need help with groceries, Medical emergency, etc."
                           maxLength={100}
+                          required
                         />
                       </div>
                     </ViewportAnimation>
@@ -354,6 +430,7 @@ const HelpRequestForm: React.FC = () => {
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none bg-white/70 backdrop-blur-sm"
                             rows={4}
                             placeholder="Please provide details about what help you need, when you need it, and any other relevant information..."
+                            required
                           />
                           <button
                             type="button"
@@ -421,7 +498,7 @@ const HelpRequestForm: React.FC = () => {
                             )}
                             <span>Use Current Location</span>
                           </button>
-                          {location && (
+                          {formData.location && (
                             <span className="text-sm text-green-600 flex items-center space-x-1">
                               <MapPin className="h-4 w-4" />
                               <span>Location detected</span>
@@ -590,7 +667,7 @@ const HelpRequestForm: React.FC = () => {
                             }
                           </div>
                           <div>
-                            <strong>Location:</strong> {location ? 'Current location' : 'Not provided'}
+                            <strong>Location:</strong> {formData.location ? 'Current location' : 'Not provided'}
                           </div>
                           <div>
                             <strong>Privacy:</strong> {formData.isAnonymous ? 'Anonymous' : 'Public profile'}
