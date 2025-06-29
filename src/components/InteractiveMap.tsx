@@ -4,7 +4,7 @@ import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '../lib/supabase';
-import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield } from 'lucide-react';
+import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield, Home, RefreshCw } from 'lucide-react';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -314,12 +314,144 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
+  const getCategoryIcon = (category?: string) => {
+    switch (category) {
+      case 'emergency': return <AlertTriangle className="h-4 w-4" />;
+      case 'medical': return <Heart className="h-4 w-4" />;
+      case 'disaster': return <Shield className="h-4 w-4" />;
+      case 'community': return <Home className="h-4 w-4" />;
+      default: return <MapPin className="h-4 w-4" />;
+    }
+  };
+
   const filteredLocations = locations.filter(location =>
     location.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     location.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
     location.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     location.category?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleRefresh = () => {
+    setIsLoading(true);
+    setError(null);
+    
+    // Fetch data again
+    const fetchHelpRequests = async () => {
+      try {
+        // Fetch help requests with valid location data
+        const { data: requestsData, error: requestError } = await supabase
+          .from('help_requests')
+          .select(`
+            id,
+            title,
+            description,
+            category,
+            urgency,
+            status,
+            location_lat,
+            location_lng,
+            location_address,
+            user_id,
+            created_at,
+            user_profiles!help_requests_user_id_fkey (
+              name,
+              is_verified
+            ),
+            help_responses (
+              id,
+              helper_id,
+              user_profiles!help_responses_helper_id_fkey (
+                name,
+                is_verified,
+                location
+              )
+            )
+          `)
+          .in('status', ['pending', 'in_progress'])
+          .not('location_lat', 'is', null)
+          .not('location_lng', 'is', null)
+          .order('created_at', { ascending: false });
+
+        if (requestError) {
+          throw requestError;
+        }
+
+        if (!requestsData || requestsData.length === 0) {
+          console.log('No help requests found with valid coordinates');
+          setLocations([]);
+          setIsLoading(false);
+          return;
+        }
+
+        console.log('Fetched help requests:', requestsData);
+
+        // Process help requests into map locations
+        const mapLocations: MapLocation[] = [];
+        
+        // Add request locations
+        requestsData.forEach(request => {
+          if (request.location_lat && request.location_lng) {
+            // Calculate a rough distance (would be replaced with actual distance calculation)
+            const distance = calculateDistance(request.location_lat, request.location_lng);
+            
+            mapLocations.push({
+              id: `request-${request.id}`,
+              position: [request.location_lat, request.location_lng] as LatLngExpression,
+              type: 'request',
+              urgency: request.urgency,
+              title: request.title,
+              description: request.description,
+              distance,
+              category: request.category,
+              address: request.location_address || undefined,
+              createdAt: request.created_at
+            });
+          }
+        });
+        
+        // Add helper locations (from help responses)
+        const helpersAdded = new Set<string>();
+        
+        requestsData.forEach(request => {
+          if (request.help_responses) {
+            request.help_responses.forEach(response => {
+              if (response.user_profiles && !helpersAdded.has(response.helper_id)) {
+                // Only add each helper once
+                helpersAdded.add(response.helper_id);
+                
+                // Try to get helper location from their profile
+                if (response.user_profiles.location) {
+                  // For a real app, you'd use geocoding to get coordinates from the location string
+                  // Here we'll generate a position near the request for demo purposes
+                  const helperPosition = generateNearbyPosition(request.location_lat!, request.location_lng!);
+                  const distance = calculateDistance(helperPosition[0], helperPosition[1]);
+                  
+                  mapLocations.push({
+                    id: `helper-${response.helper_id}`,
+                    position: helperPosition,
+                    type: 'helper',
+                    title: `Helper: ${response.user_profiles.name}`,
+                    description: `${response.user_profiles.is_verified ? 'Verified' : 'Unverified'} helper available to assist`,
+                    distance,
+                    address: response.user_profiles.location
+                  });
+                }
+              }
+            });
+          }
+        });
+
+        setLocations(mapLocations);
+      } catch (err: any) {
+        console.error('Error fetching map data:', err);
+        setError(err.message || 'Failed to load map data');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchHelpRequests();
+  };
 
   return (
     <motion.div
@@ -368,10 +500,10 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <h3 className="text-lg font-semibold text-red-700 mb-2">Error Loading Data</h3>
             <p className="text-red-600 mb-4">{error}</p>
             <button 
-              onClick={() => window.location.reload()} 
+              onClick={handleRefresh} 
               className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
             >
-              Refresh Page
+              Refresh Data
             </button>
           </div>
         </div>
@@ -391,7 +523,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <button 
               onClick={() => {
                 setSearchQuery('');
-                window.location.reload();
+                handleRefresh();
               }} 
               className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
             >
@@ -403,7 +535,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Map Container with Scroll Lock */}
       <div 
-        style={{ height }}
+        style={{ height, width: '100%' }}
         className={`${isMapHovered ? 'cursor-grab' : ''}`}
       >
         <MapContainer
@@ -539,9 +671,20 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
       </div>
 
+      {/* Refresh Button */}
+      <div className="absolute top-4 right-4 z-[1000]">
+        <button
+          onClick={handleRefresh}
+          className="bg-white p-2 rounded-full shadow-md hover:bg-gray-100 transition-colors"
+          title="Refresh map data"
+        >
+          <RefreshCw className={`h-5 w-5 text-gray-600 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
       {/* Scroll Lock Indicator */}
       {isMapHovered && (
-        <div className="absolute top-4 right-4 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-medium z-[1000]">
+        <div className="absolute top-14 right-4 bg-orange-500 text-white px-3 py-1 rounded-lg text-sm font-medium z-[1000]">
           Map Active - Scroll Locked
         </div>
       )}
