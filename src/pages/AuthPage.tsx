@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Shield } from 'lucide-react';
+import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Shield, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -13,6 +13,7 @@ const AuthPage: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [verificationType, setVerificationType] = useState<'identity' | 'voice' | 'face' | 'document'>('face');
   const [formData, setFormData] = useState({
     name: '',
@@ -24,6 +25,7 @@ const AuthPage: React.FC = () => {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   
   const { signIn, signUp, guestAccess, isLoading } = useAuth();
   const navigate = useNavigate();
@@ -41,13 +43,13 @@ const AuthPage: React.FC = () => {
       newErrors.email = 'Please enter a valid email';
     }
 
-    if (!formData.password) {
+    if (!showForgotPassword && !formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 6) {
+    } else if (!showForgotPassword && formData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
     }
 
-    if (!isLogin && formData.password !== formData.confirmPassword) {
+    if (!isLogin && !showForgotPassword && formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
 
@@ -55,8 +57,49 @@ const AuthPage: React.FC = () => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.email.trim()) {
+      setErrors({ email: 'Please enter your email address' });
+      return;
+    }
+
+    if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      setErrors({ email: 'Please enter a valid email address' });
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setErrors({});
+
+      // Import supabase here to avoid circular dependencies
+      const { supabase } = await import('../lib/supabase');
+      
+      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      setResetEmailSent(true);
+    } catch (error: any) {
+      console.error('Password reset error:', error);
+      setErrors({ general: 'Failed to send reset email. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (showForgotPassword) {
+      return handleForgotPassword(e);
+    }
     
     if (!validateForm()) return;
     if (isSubmitting) return; // Prevent double submission
@@ -77,7 +120,16 @@ const AuthPage: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Authentication error:', error);
-      setErrors({ general: error.message || 'Authentication failed. Please try again.' });
+      
+      // Provide more helpful error messages
+      let errorMessage = error.message || 'Authentication failed. Please try again.';
+      
+      if (error.message?.includes('Invalid login credentials') || 
+          error.message?.includes('Invalid email or password')) {
+        errorMessage = "We couldn't find an account with those credentials. Please check your email and password, or create a new account if you're new here.";
+      }
+      
+      setErrors({ general: errorMessage });
     } finally {
       setIsSubmitting(false);
     }
@@ -128,6 +180,20 @@ const AuthPage: React.FC = () => {
     });
   };
 
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+      role: 'both'
+    });
+    setErrors({});
+    setShowForgotPassword(false);
+    setResetEmailSent(false);
+  };
+
   // Show loading state
   const showLoadingState = isLoading || isSubmitting;
 
@@ -159,16 +225,18 @@ const AuthPage: React.FC = () => {
           </Link>
           
           <AnimatedText
-            text={isLogin ? 'Welcome Back' : 'Join Our Community'}
+            text={showForgotPassword ? 'Reset Password' : isLogin ? 'Welcome Back' : 'Join Our Community'}
             className="text-3xl font-bold text-gray-900"
             animationType="fadeUp"
             delay={0.3}
           />
           
           <AnimatedText
-            text={isLogin 
-              ? 'Sign in to continue helping your community' 
-              : 'Create an account to start helping others'
+            text={showForgotPassword 
+              ? 'Enter your email to receive a password reset link'
+              : isLogin 
+                ? 'Sign in to continue helping your community' 
+                : 'Create an account to start helping others'
             }
             className="mt-2 text-gray-600"
             animationType="fadeUp"
@@ -187,15 +255,29 @@ const AuthPage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700"
+              className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start space-x-2 text-red-700"
             >
-              <AlertCircle className="h-5 w-5" />
+              <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
               <span className="text-sm">{errors.general}</span>
             </motion.div>
           )}
 
+          {resetEmailSent && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-start space-x-2 text-green-700"
+            >
+              <Mail className="h-5 w-5 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium">Reset email sent!</p>
+                <p className="text-sm">Check your email for a password reset link.</p>
+              </div>
+            </motion.div>
+          )}
+
           {/* Quick Test Login for Development */}
-          {process.env.NODE_ENV === 'development' && isLogin && (
+          {process.env.NODE_ENV === 'development' && isLogin && !showForgotPassword && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -213,7 +295,7 @@ const AuthPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {!isLogin && (
+            {!isLogin && !showForgotPassword && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -266,7 +348,7 @@ const AuthPage: React.FC = () => {
               {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
             </motion.div>
 
-            {!isLogin && (
+            {!isLogin && !showForgotPassword && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -291,43 +373,45 @@ const AuthPage: React.FC = () => {
               </motion.div>
             )}
 
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-            >
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                    errors.password ? 'border-red-300' : 'border-gray-300'
-                  }`}
-                  placeholder="Enter your password"
-                  autoComplete={isLogin ? "current-password" : "new-password"}
-                  disabled={showLoadingState}
-                />
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  disabled={showLoadingState}
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </motion.button>
-              </div>
-              {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
-            </motion.div>
+            {!showForgotPassword && (
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+              >
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
+                      errors.password ? 'border-red-300' : 'border-gray-300'
+                    }`}
+                    placeholder="Enter your password"
+                    autoComplete={isLogin ? "current-password" : "new-password"}
+                    disabled={showLoadingState}
+                  />
+                  <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    disabled={showLoadingState}
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </motion.button>
+                </div>
+                {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
+              </motion.div>
+            )}
 
-            {!isLogin && (
+            {!isLogin && !showForgotPassword && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -355,7 +439,7 @@ const AuthPage: React.FC = () => {
               </motion.div>
             )}
 
-            {!isLogin && (
+            {!isLogin && !showForgotPassword && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -394,7 +478,7 @@ const AuthPage: React.FC = () => {
             )}
 
             {/* AI Verification Notice for Signup */}
-            {!isLogin && (
+            {!isLogin && !showForgotPassword && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -421,113 +505,187 @@ const AuthPage: React.FC = () => {
               whileHover={{ scale: showLoadingState ? 1 : 1.02 }}
               whileTap={{ scale: showLoadingState ? 1 : 0.98 }}
               type="submit"
-              disabled={showLoadingState}
+              disabled={showLoadingState || resetEmailSent}
               className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:from-orange-400 disabled:to-orange-500 text-white py-4 px-6 rounded-lg font-bold text-lg transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl disabled:shadow-md transform-gpu"
             >
               {showLoadingState ? (
                 <>
                   <LoadingSpinner size="sm" color="white" />
                   <span>
-                    {isLogin ? 'Signing In...' : 'Creating Account...'}
+                    {showForgotPassword ? 'Sending Reset Email...' : isLogin ? 'Signing In...' : 'Creating Account...'}
                   </span>
                 </>
+              ) : resetEmailSent ? (
+                <span>Email Sent!</span>
               ) : (
-                <span>{isLogin ? 'Sign In' : 'Create Account & Verify'}</span>
+                <span>
+                  {showForgotPassword ? 'Send Reset Email' : isLogin ? 'Sign In' : 'Create Account & Verify'}
+                </span>
               )}
             </motion.button>
+
+            {/* Forgot Password Link */}
+            {isLogin && !showForgotPassword && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8, duration: 0.5 }}
+                className="text-center"
+              >
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(true);
+                    setErrors({});
+                  }}
+                  disabled={showLoadingState}
+                  className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50 text-sm"
+                >
+                  Forgot your password?
+                </motion.button>
+              </motion.div>
+            )}
+
+            {/* Back to Login from Forgot Password */}
+            {showForgotPassword && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8, duration: 0.5 }}
+                className="text-center"
+              >
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setResetEmailSent(false);
+                    setErrors({});
+                  }}
+                  disabled={showLoadingState}
+                  className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50 text-sm flex items-center justify-center space-x-1"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  <span>Back to Sign In</span>
+                </motion.button>
+              </motion.div>
+            )}
           </form>
 
-          {/* Social Login */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8, duration: 0.5 }}
-            className="mt-6"
-          >
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
+          {/* Social Login - Only show for login/signup, not forgot password */}
+          {!showForgotPassword && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8, duration: 0.5 }}
+              className="mt-6"
+            >
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Or continue with</span>
-              </div>
-            </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleSocialLogin('google')}
+                  disabled={showLoadingState}
+                  className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
+                >
+                  <span>Google</span>
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleSocialLogin('facebook')}
+                  disabled={showLoadingState}
+                  className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
+                >
+                  <span>Facebook</span>
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Emergency Guest Access - Only show for login, not signup or forgot password */}
+          {isLogin && !showForgotPassword && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9, duration: 0.5 }}
+              className="mt-6 p-4 bg-gradient-to-r from-warning-50/80 to-warning-100/80 border border-warning-200 rounded-lg backdrop-blur-sm"
+            >
+              <h3 className="text-sm font-medium text-warning-800 mb-2">Emergency Access</h3>
+              <p className="text-sm text-warning-700 mb-3">
+                Need immediate help? Access our platform without creating an account.
+              </p>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => handleSocialLogin('google')}
+                onClick={handleGuestAccess}
                 disabled={showLoadingState}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
+                className="w-full bg-gradient-to-r from-warning-500 to-warning-600 hover:from-warning-600 hover:to-warning-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-lg disabled:opacity-50"
               >
-                <span>Google</span>
+                Continue as Guest
               </motion.button>
+            </motion.div>
+          )}
+
+          {/* Toggle Auth Mode - Only show when not in forgot password mode */}
+          {!showForgotPassword && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1, duration: 0.5 }}
+              className="mt-6 text-center"
+            >
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                onClick={() => {
+                  if (showLoadingState) return;
+                  setIsLogin(!isLogin);
+                  resetForm();
+                }}
+                disabled={showLoadingState}
+                className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50"
+              >
+                {isLogin 
+                  ? "Don't have an account? Sign up" 
+                  : "Already have an account? Sign in"
+                }
+              </motion.button>
+            </motion.div>
+          )}
+
+          {/* Account Creation Suggestion for Login Errors */}
+          {isLogin && !showForgotPassword && errors.general && errors.general.includes("couldn't find an account") && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg"
+            >
+              <p className="text-sm text-blue-700 mb-2">
+                New to Ray of Hope?
+              </p>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => handleSocialLogin('facebook')}
-                disabled={showLoadingState}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
+                onClick={() => {
+                  setIsLogin(false);
+                  setErrors({});
+                }}
+                className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
               >
-                <span>Facebook</span>
+                Create New Account
               </motion.button>
-            </div>
-          </motion.div>
-
-          {/* Emergency Guest Access */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9, duration: 0.5 }}
-            className="mt-6 p-4 bg-gradient-to-r from-warning-50/80 to-warning-100/80 border border-warning-200 rounded-lg backdrop-blur-sm"
-          >
-            <h3 className="text-sm font-medium text-warning-800 mb-2">Emergency Access</h3>
-            <p className="text-sm text-warning-700 mb-3">
-              Need immediate help? Access our platform without creating an account.
-            </p>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleGuestAccess}
-              disabled={showLoadingState}
-              className="w-full bg-gradient-to-r from-warning-500 to-warning-600 hover:from-warning-600 hover:to-warning-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-lg disabled:opacity-50"
-            >
-              Continue as Guest
-            </motion.button>
-          </motion.div>
-
-          {/* Toggle Auth Mode */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1, duration: 0.5 }}
-            className="mt-6 text-center"
-          >
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              onClick={() => {
-                if (showLoadingState) return;
-                setIsLogin(!isLogin);
-                setErrors({});
-                setFormData({
-                  name: '',
-                  email: '',
-                  phone: '',
-                  password: '',
-                  confirmPassword: '',
-                  role: 'both'
-                });
-              }}
-              disabled={showLoadingState}
-              className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50"
-            >
-              {isLogin 
-                ? "Don't have an account? Sign up" 
-                : "Already have an account? Sign in"
-              }
-            </motion.button>
-          </motion.div>
+            </motion.div>
+          )}
         </motion.div>
 
         {/* Back to Home */}
