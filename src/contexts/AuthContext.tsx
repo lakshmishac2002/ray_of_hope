@@ -93,10 +93,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       console.log('Loading user profile for:', userId);
       
-      // Add timeout for profile loading
+      // Add timeout for profile loading - increased from 3000 to 5000ms
       const profilePromise = getUserProfile(userId);
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Profile load timeout')), 3000)
+        setTimeout(() => reject(new Error('Profile load timeout')), 5000)
       );
       
       const profileData = await Promise.race([profilePromise, timeoutPromise]) as UserProfile;
