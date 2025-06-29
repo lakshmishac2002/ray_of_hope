@@ -19,7 +19,8 @@ import {
   TrendingUp,
   Calendar,
   Settings,
-  LogOut
+  LogOut,
+  AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -56,6 +57,7 @@ const UserProfile: React.FC = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [profileData, setProfileData] = useState({
     name: profile?.name || '',
     phone: profile?.phone || '',
@@ -158,6 +160,7 @@ const UserProfile: React.FC = () => {
   const handleSave = async () => {
     try {
       setIsSaving(true);
+      setUploadError(null);
       
       // Prepare profile updates
       const updates: any = {
@@ -176,7 +179,10 @@ const UserProfile: React.FC = () => {
           setProfileImageUrl(result.publicUrl);
         } catch (uploadError: any) {
           console.error('Profile picture upload failed:', uploadError);
-          throw new Error(`Failed to upload profile picture: ${uploadError.message}`);
+          setUploadError(uploadError.message);
+          
+          // Continue with profile update even if image upload fails
+          console.log('Continuing with profile update without image...');
         }
       }
       
@@ -184,6 +190,11 @@ const UserProfile: React.FC = () => {
       await updateProfile(updates);
       
       setIsEditing(false);
+      
+      // Show success message if there was an upload error but profile was saved
+      if (uploadError) {
+        alert('Profile updated successfully, but profile picture upload failed. You can try uploading the image again later.');
+      }
     } catch (error: any) {
       console.error('Failed to update profile:', error);
       alert(`Failed to update profile: ${error.message}`);
@@ -195,15 +206,18 @@ const UserProfile: React.FC = () => {
   const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Clear any previous upload errors
+      setUploadError(null);
+      
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert('Please select a valid image file');
+        setUploadError('Please select a valid image file');
         return;
       }
 
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert('Image size should be less than 5MB');
+        setUploadError('Image size should be less than 5MB');
         return;
       }
 
@@ -322,6 +336,16 @@ const UserProfile: React.FC = () => {
                       />
                     </label>
                   )}
+                  
+                  {/* Upload Error Display */}
+                  {uploadError && (
+                    <div className="absolute top-full left-0 mt-2 p-2 bg-red-100 border border-red-300 rounded-lg text-red-700 text-xs max-w-xs">
+                      <div className="flex items-center space-x-1">
+                        <AlertCircle className="h-3 w-3 flex-shrink-0" />
+                        <span>{uploadError}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Profile Info */}
@@ -366,6 +390,7 @@ const UserProfile: React.FC = () => {
                             whileTap={{ scale: 0.95 }}
                             onClick={() => {
                               setIsEditing(false);
+                              setUploadError(null);
                               // Reset form data
                               setProfileData({
                                 name: profile?.name || '',
