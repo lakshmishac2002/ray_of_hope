@@ -31,11 +31,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
+    // Get initial session with timeout
     const getInitialSession = async () => {
       try {
         console.log('Getting initial session...');
-        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        // Add timeout to prevent hanging
+        const sessionPromise = supabase.auth.getSession();
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Session timeout')), 5000)
+        );
+        
+        const { data: { session }, error } = await Promise.race([sessionPromise, timeoutPromise]) as any;
+        
         if (error) {
           console.error('Error getting initial session:', error);
         } else {
@@ -43,8 +51,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSession(session);
           setUser(session?.user ?? null);
           
+          // Load profile in background without blocking
           if (session?.user) {
-            await loadUserProfile(session.user.id);
+            loadUserProfile(session.user.id).catch(console.error);
           }
         }
       } catch (error) {
@@ -56,16 +65,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     getInitialSession();
 
-    // Listen for auth changes
+    // Listen for auth changes with optimized handling
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         console.log('Auth state changed:', event, session?.user?.id);
         
+        // Update state immediately for faster UX
         setSession(session);
         setUser(session?.user ?? null);
         
+        // Load profile in background
         if (session?.user) {
-          await loadUserProfile(session.user.id);
+          loadUserProfile(session.user.id).catch(console.error);
         } else {
           setProfile(null);
         }
@@ -80,12 +91,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadUserProfile = async (userId: string) => {
     try {
       console.log('Loading user profile for:', userId);
-      const profileData = await getUserProfile(userId);
+      
+      // Add timeout for profile loading
+      const profilePromise = getUserProfile(userId);
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Profile load timeout')), 3000)
+      );
+      
+      const profileData = await Promise.race([profilePromise, timeoutPromise]) as UserProfile;
       console.log('Profile loaded:', profileData?.name);
       setProfile(profileData);
     } catch (error) {
       console.error('Error loading user profile:', error);
-      setProfile(null);
+      // Create a minimal profile if loading fails
+      setProfile({
+        id: userId,
+        name: 'User',
+        role: 'both',
+        is_verified: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      });
     }
   };
 
@@ -94,7 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       console.log('Starting signup process for:', email);
       
-      const { data, error } = await supabase.auth.signUp({
+      // Add timeout to signup
+      const signupPromise = supabase.auth.signUp({
         email,
         password,
         options: {
@@ -105,6 +132,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       });
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Signup timeout')), 10000)
+      );
+      
+      const { data, error } = await Promise.race([signupPromise, timeoutPromise]) as any;
 
       if (error) {
         console.error('Signup error:', error);
@@ -113,15 +146,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log('Signup successful:', data.user?.id);
 
-      // If user is created and confirmed immediately (for development)
+      // Update state immediately
       if (data.user && data.session) {
         setUser(data.user);
         setSession(data.session);
         
-        // Wait a moment for the trigger to complete
+        // Load profile in background
         setTimeout(async () => {
           await loadUserProfile(data.user!.id);
-        }, 1000);
+        }, 500);
       }
     } catch (error: any) {
       console.error('Signup error:', error);
@@ -136,10 +169,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       console.log('Starting signin process for:', email);
       
-      const { data, error } = await supabase.auth.signInWithPassword({
+      // Add timeout to signin for faster failure detection
+      const signinPromise = supabase.auth.signInWithPassword({
         email,
         password
       });
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Sign in timeout - please check your connection')), 8000)
+      );
+      
+      const { data, error } = await Promise.race([signinPromise, timeoutPromise]) as any;
 
       if (error) {
         console.error('Signin error:', error);
@@ -148,17 +188,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log('Signin successful:', data.user?.id);
 
+      // Update state immediately for faster UX
       if (data.user && data.session) {
         setUser(data.user);
         setSession(data.session);
-        await loadUserProfile(data.user.id);
+        
+        // Load profile in background without blocking navigation
+        loadUserProfile(data.user.id).catch(console.error);
       }
     } catch (error: any) {
       console.error('Signin error:', error);
       
       // Provide more specific error messages
       let errorMessage = 'Failed to sign in';
-      if (error.message?.includes('Invalid login credentials')) {
+      if (error.message?.includes('timeout')) {
+        errorMessage = 'Sign in is taking too long. Please check your internet connection and try again.';
+      } else if (error.message?.includes('Invalid login credentials')) {
         errorMessage = 'Invalid email or password. Please check your credentials and try again.';
       } else if (error.message?.includes('Email not confirmed')) {
         errorMessage = 'Please check your email and click the confirmation link before signing in.';
@@ -178,18 +223,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       console.log('Starting signout process...');
       
-      // Clear local state immediately for faster UX
+      // Clear local state immediately for instant UX
       setUser(null);
       setProfile(null);
       setSession(null);
       
-      // Then make the API call in the background
-      // Use a timeout to prevent hanging
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Logout timeout')), 3000)
-      );
-      
+      // Make API call in background with timeout
       const signOutPromise = supabase.auth.signOut();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Logout timeout')), 2000)
+      );
       
       try {
         await Promise.race([signOutPromise, timeoutPromise]);
@@ -214,7 +257,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log('Updating profile for user:', user.id);
 
-      const { data, error } = await supabase
+      // Add timeout to profile update
+      const updatePromise = supabase
         .from('user_profiles')
         .update({
           ...updates,
@@ -223,6 +267,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', user.id)
         .select()
         .single();
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Profile update timeout')), 5000)
+      );
+      
+      const { data, error } = await Promise.race([updatePromise, timeoutPromise]) as any;
 
       if (error) {
         console.error('Profile update error:', error);
@@ -262,6 +312,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setUser(guestUser);
     setProfile(guestProfile);
+    setIsLoading(false);
     console.log('Guest access created');
   };
 

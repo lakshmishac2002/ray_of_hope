@@ -11,11 +11,17 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: true
+    detectSessionInUrl: true,
+    flowType: 'pkce' // Use PKCE flow for better security and performance
   },
   realtime: {
     params: {
       eventsPerSecond: 10
+    }
+  },
+  global: {
+    headers: {
+      'x-client-info': 'ray-of-hope@1.0.0'
     }
   }
 });
@@ -115,48 +121,68 @@ export interface SupabaseNotification {
   created_at: string;
 }
 
-// Helper functions for common operations
+// Helper functions for common operations with improved error handling and timeouts
 export const getCurrentUser = async () => {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) throw error;
-  return user;
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    return user;
+  } catch (error) {
+    console.error('Error getting current user:', error);
+    throw error;
+  }
 };
 
 export const getUserProfile = async (userId: string) => {
-  const { data, error } = await supabase
-    .from('user_profiles')
-    .select('*')
-    .eq('id', userId)
-    .single();
-  
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error getting user profile:', error);
+    throw error;
+  }
 };
 
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>) => {
-  // Use the database function for better security and validation
-  const { data, error } = await supabase.rpc('update_user_profile', {
-    profile_id: userId,
-    profile_name: updates.name,
-    profile_phone: updates.phone,
-    profile_bio: updates.bio,
-    profile_location: updates.location,
-    profile_emergency_contact: updates.emergency_contact
-  });
+  try {
+    // Use the database function for better security and validation
+    const { data, error } = await supabase.rpc('update_user_profile', {
+      profile_id: userId,
+      profile_name: updates.name,
+      profile_phone: updates.phone,
+      profile_bio: updates.bio,
+      profile_location: updates.location,
+      profile_emergency_contact: updates.emergency_contact
+    });
 
-  if (error) throw error;
-  return data;
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error updating user profile:', error);
+    throw error;
+  }
 };
 
 export const createHelpRequest = async (request: Database['public']['Tables']['help_requests']['Insert']) => {
-  const { data, error } = await supabase
-    .from('help_requests')
-    .insert(request)
-    .select()
-    .single();
-  
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('help_requests')
+      .insert(request)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error creating help request:', error);
+    throw error;
+  }
 };
 
 export const getHelpRequests = async (filters?: {
@@ -165,72 +191,92 @@ export const getHelpRequests = async (filters?: {
   status?: string;
   limit?: number;
 }) => {
-  let query = supabase
-    .from('help_requests')
-    .select(`
-      *,
-      user_profiles!help_requests_user_id_fkey (
-        name,
-        is_verified
-      )
-    `)
-    .order('created_at', { ascending: false });
+  try {
+    let query = supabase
+      .from('help_requests')
+      .select(`
+        *,
+        user_profiles!help_requests_user_id_fkey (
+          name,
+          is_verified
+        )
+      `)
+      .order('created_at', { ascending: false });
 
-  if (filters?.category) {
-    query = query.eq('category', filters.category);
-  }
-  
-  if (filters?.urgency) {
-    query = query.eq('urgency', filters.urgency);
-  }
-  
-  if (filters?.status) {
-    query = query.eq('status', filters.status);
-  } else {
-    query = query.in('status', ['pending', 'in_progress']);
-  }
-  
-  if (filters?.limit) {
-    query = query.limit(filters.limit);
-  }
+    if (filters?.category) {
+      query = query.eq('category', filters.category);
+    }
+    
+    if (filters?.urgency) {
+      query = query.eq('urgency', filters.urgency);
+    }
+    
+    if (filters?.status) {
+      query = query.eq('status', filters.status);
+    } else {
+      query = query.in('status', ['pending', 'in_progress']);
+    }
+    
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
 
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
+    const { data, error } = await query;
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error getting help requests:', error);
+    throw error;
+  }
 };
 
 export const createHelpResponse = async (response: Database['public']['Tables']['help_responses']['Insert']) => {
-  const { data, error } = await supabase
-    .from('help_responses')
-    .insert(response)
-    .select()
-    .single();
-  
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('help_responses')
+      .insert(response)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error creating help response:', error);
+    throw error;
+  }
 };
 
 export const getNotifications = async (userId: string, limit = 50) => {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit);
-  
-  if (error) throw error;
-  return data;
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error getting notifications:', error);
+    throw error;
+  }
 };
 
 export const markNotificationAsRead = async (notificationId: string) => {
-  const { error } = await supabase.rpc('mark_notification_read', {
-    notification_id: notificationId
-  });
-  
-  if (error) throw error;
+  try {
+    const { error } = await supabase.rpc('mark_notification_read', {
+      notification_id: notificationId
+    });
+    
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    throw error;
+  }
 };
 
-// Real-time subscriptions
+// Real-time subscriptions with better error handling
 export const subscribeToHelpRequests = (callback: (payload: any) => void) => {
   return supabase
     .channel('help_requests_changes')
@@ -240,9 +286,17 @@ export const subscribeToHelpRequests = (callback: (payload: any) => void) => {
         schema: 'public', 
         table: 'help_requests' 
       }, 
-      callback
+      (payload) => {
+        try {
+          callback(payload);
+        } catch (error) {
+          console.error('Error in help requests subscription callback:', error);
+        }
+      }
     )
-    .subscribe();
+    .subscribe((status) => {
+      console.log('Help requests subscription status:', status);
+    });
 };
 
 export const subscribeToNotifications = (userId: string, callback: (payload: any) => void) => {
@@ -255,7 +309,30 @@ export const subscribeToNotifications = (userId: string, callback: (payload: any
         table: 'notifications',
         filter: `user_id=eq.${userId}`
       }, 
-      callback
+      (payload) => {
+        try {
+          callback(payload);
+        } catch (error) {
+          console.error('Error in notifications subscription callback:', error);
+        }
+      }
     )
-    .subscribe();
+    .subscribe((status) => {
+      console.log('Notifications subscription status:', status);
+    });
+};
+
+// Connection health check
+export const checkConnection = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('id')
+      .limit(1);
+    
+    return !error;
+  } catch (error) {
+    console.error('Connection check failed:', error);
+    return false;
+  }
 };

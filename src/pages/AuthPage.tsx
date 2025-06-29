@@ -23,6 +23,7 @@ const AuthPage: React.FC = () => {
     role: 'both' as 'helper' | 'requester' | 'both'
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { signIn, signUp, guestAccess, isLoading } = useAuth();
   const navigate = useNavigate();
@@ -58,15 +59,17 @@ const AuthPage: React.FC = () => {
     e.preventDefault();
     
     if (!validateForm()) return;
+    if (isSubmitting) return; // Prevent double submission
 
     try {
+      setIsSubmitting(true);
       setErrors({});
 
       if (isLogin) {
         console.log('Attempting to sign in with:', formData.email);
         await signIn(formData.email, formData.password);
         console.log('Sign in successful, navigating to dashboard');
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       } else {
         console.log('Attempting to sign up with:', formData.email);
         // For new signups, require AI verification
@@ -75,6 +78,8 @@ const AuthPage: React.FC = () => {
     } catch (error: any) {
       console.error('Authentication error:', error);
       setErrors({ general: error.message || 'Authentication failed. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -83,6 +88,7 @@ const AuthPage: React.FC = () => {
     
     if (verified) {
       try {
+        setIsSubmitting(true);
         console.log('Verification successful, creating account');
         await signUp(formData.email, formData.password, {
           name: formData.name,
@@ -90,10 +96,12 @@ const AuthPage: React.FC = () => {
           role: formData.role
         });
         console.log('Account created successfully, navigating to dashboard');
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       } catch (error: any) {
         console.error('Registration error:', error);
         setErrors({ general: error.message || 'Registration failed. Please try again.' });
+      } finally {
+        setIsSubmitting(false);
       }
     } else {
       setErrors({ general: 'Verification failed. Please try again.' });
@@ -103,7 +111,7 @@ const AuthPage: React.FC = () => {
   const handleGuestAccess = () => {
     console.log('Guest access requested');
     guestAccess();
-    navigate('/request-help');
+    navigate('/request-help', { replace: true });
   };
 
   const handleSocialLogin = (provider: string) => {
@@ -119,6 +127,9 @@ const AuthPage: React.FC = () => {
       password: 'password123'
     });
   };
+
+  // Show loading state
+  const showLoadingState = isLoading || isSubmitting;
 
   return (
     <div className="min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
@@ -222,6 +233,7 @@ const AuthPage: React.FC = () => {
                       errors.name ? 'border-red-300' : 'border-gray-300'
                     }`}
                     placeholder="Enter your full name"
+                    disabled={showLoadingState}
                   />
                 </div>
                 {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
@@ -248,6 +260,7 @@ const AuthPage: React.FC = () => {
                   }`}
                   placeholder="Enter your email"
                   autoComplete="email"
+                  disabled={showLoadingState}
                 />
               </div>
               {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
@@ -272,6 +285,7 @@ const AuthPage: React.FC = () => {
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm"
                     placeholder="Enter your phone number"
                     autoComplete="tel"
+                    disabled={showLoadingState}
                   />
                 </div>
               </motion.div>
@@ -297,6 +311,7 @@ const AuthPage: React.FC = () => {
                   }`}
                   placeholder="Enter your password"
                   autoComplete={isLogin ? "current-password" : "new-password"}
+                  disabled={showLoadingState}
                 />
                 <motion.button
                   whileHover={{ scale: 1.1 }}
@@ -304,6 +319,7 @@ const AuthPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  disabled={showLoadingState}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </motion.button>
@@ -332,6 +348,7 @@ const AuthPage: React.FC = () => {
                     }`}
                     placeholder="Confirm your password"
                     autoComplete="new-password"
+                    disabled={showLoadingState}
                   />
                 </div>
                 {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
@@ -367,6 +384,7 @@ const AuthPage: React.FC = () => {
                         checked={formData.role === option.value}
                         onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
                         className="text-orange-500 focus:ring-orange-500"
+                        disabled={showLoadingState}
                       />
                       <span className="text-sm text-gray-700">{option.label}</span>
                     </motion.label>
@@ -395,21 +413,23 @@ const AuthPage: React.FC = () => {
               </motion.div>
             )}
 
-            {/* Enhanced Submit Button */}
+            {/* Enhanced Submit Button with Better Loading State */}
             <motion.button
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.7 }}
-              whileHover={{ scale: isLoading ? 1 : 1.02 }}
-              whileTap={{ scale: isLoading ? 1 : 0.98 }}
+              whileHover={{ scale: showLoadingState ? 1 : 1.02 }}
+              whileTap={{ scale: showLoadingState ? 1 : 0.98 }}
               type="submit"
-              disabled={isLoading}
+              disabled={showLoadingState}
               className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:from-orange-400 disabled:to-orange-500 text-white py-4 px-6 rounded-lg font-bold text-lg transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl disabled:shadow-md transform-gpu"
             >
-              {isLoading ? (
+              {showLoadingState ? (
                 <>
                   <LoadingSpinner size="sm" color="white" />
-                  <span>{isLogin ? 'Signing In...' : 'Creating Account...'}</span>
+                  <span>
+                    {isLogin ? 'Signing In...' : 'Creating Account...'}
+                  </span>
                 </>
               ) : (
                 <span>{isLogin ? 'Sign In' : 'Create Account & Verify'}</span>
@@ -438,7 +458,8 @@ const AuthPage: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSocialLogin('google')}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200"
+                disabled={showLoadingState}
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
               >
                 <span>Google</span>
               </motion.button>
@@ -446,7 +467,8 @@ const AuthPage: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSocialLogin('facebook')}
-                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200"
+                disabled={showLoadingState}
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
               >
                 <span>Facebook</span>
               </motion.button>
@@ -468,7 +490,8 @@ const AuthPage: React.FC = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleGuestAccess}
-              className="w-full bg-gradient-to-r from-warning-500 to-warning-600 hover:from-warning-600 hover:to-warning-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-lg"
+              disabled={showLoadingState}
+              className="w-full bg-gradient-to-r from-warning-500 to-warning-600 hover:from-warning-600 hover:to-warning-700 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 shadow-lg disabled:opacity-50"
             >
               Continue as Guest
             </motion.button>
@@ -484,6 +507,7 @@ const AuthPage: React.FC = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               onClick={() => {
+                if (showLoadingState) return;
                 setIsLogin(!isLogin);
                 setErrors({});
                 setFormData({
@@ -495,7 +519,8 @@ const AuthPage: React.FC = () => {
                   role: 'both'
                 });
               }}
-              className="text-orange-600 hover:text-orange-500 font-medium transition-colors"
+              disabled={showLoadingState}
+              className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50"
             >
               {isLogin 
                 ? "Don't have an account? Sign up" 
