@@ -134,7 +134,7 @@ export const getCurrentUser = async () => {
 export const getUserProfile = async (userId: string) => {
   try {
     const { data, error } = await supabase
-      .from('profile-pictures')
+      .from('user_profiles')
       .select('*')
       .eq('id', userId)
       .maybeSingle();
