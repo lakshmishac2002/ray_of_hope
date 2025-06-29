@@ -6,6 +6,7 @@ import HelpRequestForm from './pages/HelpRequestForm';
 import Dashboard from './pages/Dashboard';
 import CategoryPage from './pages/CategoryPage';
 import UserProfile from './pages/UserProfile';
+import TestPage from './pages/TestPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -46,6 +47,11 @@ function App() {
                 <Route path="/profile" element={
                   <ErrorBoundary>
                     <UserProfile />
+                  </ErrorBoundary>
+                } />
+                <Route path="/test" element={
+                  <ErrorBoundary>
+                    <TestPage />
                   </ErrorBoundary>
                 } />
               </Routes>
