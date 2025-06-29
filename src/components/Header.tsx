@@ -88,11 +88,11 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           transparent 
-            ? 'bg-gradient-to-r from-white/90 to-gray-50/90 dark:from-gray-900/95 dark:to-gray-800/95 backdrop-blur-md' 
-            : 'bg-white/95 dark:bg-gray-900/95 backdrop-blur-md shadow-lg border-b border-gray-200 dark:border-gray-700'
+            ? 'bg-gradient-to-r from-white/80 to-gray-50/80 dark:from-gray-900/90 dark:to-gray-800/90 backdrop-blur-lg border-b border-white/20 dark:border-gray-700/50' 
+            : 'bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg shadow-lg border-b border-gray-200/50 dark:border-gray-700/50'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-transparent">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
             {/* Logo and Brand */}
             <Link to="/" className="flex items-center space-x-4 group">
