@@ -45,7 +45,7 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           reject,
           {
             enableHighAccuracy: true,
-            timeout: 120000, // Increased to 120 seconds (2 minutes)
+            timeout: 300000, // Increased to 300 seconds (5 minutes)
             maximumAge: 300000 // 5 minutes
           }
         );
