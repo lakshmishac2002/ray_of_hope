@@ -34,10 +34,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Get initial session
     const getInitialSession = async () => {
       try {
+        console.log('Getting initial session...');
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
           console.error('Error getting initial session:', error);
         } else {
+          console.log('Initial session:', session?.user?.id ? 'Found' : 'None');
           setSession(session);
           setUser(session?.user ?? null);
           
@@ -77,7 +79,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loadUserProfile = async (userId: string) => {
     try {
+      console.log('Loading user profile for:', userId);
       const profileData = await getUserProfile(userId);
+      console.log('Profile loaded:', profileData?.name);
       setProfile(profileData);
     } catch (error) {
       console.error('Error loading user profile:', error);
@@ -88,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUp = async (email: string, password: string, userData: { name: string; phone?: string; role?: string }) => {
     try {
       setIsLoading(true);
+      console.log('Starting signup process for:', email);
       
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -101,7 +106,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Signup error:', error);
+        throw error;
+      }
+
+      console.log('Signup successful:', data.user?.id);
 
       // If user is created and confirmed immediately (for development)
       if (data.user && data.session) {
@@ -124,13 +134,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, password: string) => {
     try {
       setIsLoading(true);
+      console.log('Starting signin process for:', email);
       
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Signin error:', error);
+        throw error;
+      }
+
+      console.log('Signin successful:', data.user?.id);
 
       if (data.user && data.session) {
         setUser(data.user);
@@ -139,7 +155,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error: any) {
       console.error('Signin error:', error);
-      throw new Error(error.message || 'Failed to sign in');
+      
+      // Provide more specific error messages
+      let errorMessage = 'Failed to sign in';
+      if (error.message?.includes('Invalid login credentials')) {
+        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
+      } else if (error.message?.includes('Email not confirmed')) {
+        errorMessage = 'Please check your email and click the confirmation link before signing in.';
+      } else if (error.message?.includes('Too many requests')) {
+        errorMessage = 'Too many login attempts. Please wait a moment and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      throw new Error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -147,6 +176,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      console.log('Starting signout process...');
+      
       // Clear local state immediately for faster UX
       setUser(null);
       setProfile(null);
@@ -181,6 +212,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (!user) throw new Error('No user logged in');
 
+      console.log('Updating profile for user:', user.id);
+
       const { data, error } = await supabase
         .from('user_profiles')
         .update({
@@ -191,8 +224,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Profile update error:', error);
+        throw error;
+      }
       
+      console.log('Profile updated successfully');
       setProfile(data);
       return data;
     } catch (error: any) {
@@ -202,6 +239,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const guestAccess = () => {
+    console.log('Creating guest access...');
+    
     // For emergency access, we'll create a temporary guest state
     const guestUser = {
       id: 'guest-' + Date.now(),
@@ -223,6 +262,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setUser(guestUser);
     setProfile(guestProfile);
+    console.log('Guest access created');
   };
 
   const value = {

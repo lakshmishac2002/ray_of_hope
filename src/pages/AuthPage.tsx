@@ -63,9 +63,12 @@ const AuthPage: React.FC = () => {
       setErrors({});
 
       if (isLogin) {
+        console.log('Attempting to sign in with:', formData.email);
         await signIn(formData.email, formData.password);
+        console.log('Sign in successful, navigating to dashboard');
         navigate('/dashboard');
       } else {
+        console.log('Attempting to sign up with:', formData.email);
         // For new signups, require AI verification
         setShowVerification(true);
       }
@@ -80,11 +83,13 @@ const AuthPage: React.FC = () => {
     
     if (verified) {
       try {
+        console.log('Verification successful, creating account');
         await signUp(formData.email, formData.password, {
           name: formData.name,
           phone: formData.phone,
           role: formData.role
         });
+        console.log('Account created successfully, navigating to dashboard');
         navigate('/dashboard');
       } catch (error: any) {
         console.error('Registration error:', error);
@@ -96,14 +101,23 @@ const AuthPage: React.FC = () => {
   };
 
   const handleGuestAccess = () => {
+    console.log('Guest access requested');
     guestAccess();
     navigate('/request-help');
   };
 
   const handleSocialLogin = (provider: string) => {
-    // Simulate social login
-    console.log(`Login with ${provider}`);
+    console.log(`Social login attempted: ${provider}`);
     setErrors({ general: 'Social login will be implemented soon.' });
+  };
+
+  // Quick test login for development
+  const handleQuickLogin = () => {
+    setFormData({
+      ...formData,
+      email: 'test@example.com',
+      password: 'password123'
+    });
   };
 
   return (
@@ -169,6 +183,24 @@ const AuthPage: React.FC = () => {
             </motion.div>
           )}
 
+          {/* Quick Test Login for Development */}
+          {process.env.NODE_ENV === 'development' && isLogin && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg"
+            >
+              <p className="text-sm text-blue-700 mb-2">Development Mode - Quick Login:</p>
+              <button
+                type="button"
+                onClick={handleQuickLogin}
+                className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
+              >
+                Fill Test Credentials
+              </button>
+            </motion.div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-6">
             {!isLogin && (
               <motion.div
@@ -215,6 +247,7 @@ const AuthPage: React.FC = () => {
                     errors.email ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your email"
+                  autoComplete="email"
                 />
               </div>
               {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
@@ -238,6 +271,7 @@ const AuthPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm"
                     placeholder="Enter your phone number"
+                    autoComplete="tel"
                   />
                 </div>
               </motion.div>
@@ -262,6 +296,7 @@ const AuthPage: React.FC = () => {
                     errors.password ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter your password"
+                  autoComplete={isLogin ? "current-password" : "new-password"}
                 />
                 <motion.button
                   whileHover={{ scale: 1.1 }}
@@ -296,6 +331,7 @@ const AuthPage: React.FC = () => {
                       errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
                     }`}
                     placeholder="Confirm your password"
+                    autoComplete="new-password"
                   />
                 </div>
                 {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
@@ -359,18 +395,22 @@ const AuthPage: React.FC = () => {
               </motion.div>
             )}
 
+            {/* Enhanced Submit Button */}
             <motion.button
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.7 }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              whileHover={{ scale: isLoading ? 1 : 1.02 }}
+              whileTap={{ scale: isLoading ? 1 : 0.98 }}
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-3 px-4 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl"
+              className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:from-orange-400 disabled:to-orange-500 text-white py-4 px-6 rounded-lg font-bold text-lg transition-all duration-200 disabled:cursor-not-allowed flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl disabled:shadow-md transform-gpu"
             >
               {isLoading ? (
-                <LoadingSpinner size="sm" color="white" />
+                <>
+                  <LoadingSpinner size="sm" color="white" />
+                  <span>{isLogin ? 'Signing In...' : 'Creating Account...'}</span>
+                </>
               ) : (
                 <span>{isLogin ? 'Sign In' : 'Create Account & Verify'}</span>
               )}
