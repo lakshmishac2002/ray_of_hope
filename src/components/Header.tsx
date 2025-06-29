@@ -19,19 +19,34 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const [isDonateModalOpen, setIsDonateModalOpen] = React.useState(false);
   const [isRequestsFeedOpen, setIsRequestsFeedOpen] = React.useState(false);
   const [donationAmount, setDonationAmount] = React.useState('');
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
+      setIsLoggingOut(true);
+      setIsUserMenuOpen(false); // Close the dropdown immediately
+      
+      console.log('Starting logout process...');
+      
+      // Call the signOut function
       await signOut();
-      navigate('/');
-      setIsUserMenuOpen(false);
-    } catch (error) {
+      
+      console.log('Logout successful, navigating to home...');
+      
+      // Navigate to home page with replace to prevent going back
+      navigate('/', { replace: true });
+      
+    } catch (error: any) {
       console.error('Logout error:', error);
-      // Force navigation even if logout fails
-      navigate('/');
+      
+      // Even if logout fails, clear local state and redirect
       setIsUserMenuOpen(false);
+      navigate('/', { replace: true });
+      
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -290,10 +305,20 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                         </Link>
                         <button
                           onClick={handleLogout}
-                          className="w-full px-4 py-2 text-left hover:bg-gray-50 transition-colors flex items-center space-x-2 text-red-600"
+                          disabled={isLoggingOut}
+                          className="w-full px-4 py-2 text-left hover:bg-gray-50 transition-colors flex items-center space-x-2 text-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <LogOut className="h-4 w-4" />
-                          <span>Logout</span>
+                          {isLoggingOut ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                              <span>Signing out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-4 w-4" />
+                              <span>Logout</span>
+                            </>
+                          )}
                         </button>
                       </motion.div>
                     )}
@@ -413,10 +438,20 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                             handleLogout();
                             setIsMenuOpen(false);
                           }}
-                          className="flex items-center space-x-2 text-red-600 hover:text-red-700 transition-colors"
+                          disabled={isLoggingOut}
+                          className="flex items-center space-x-2 text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
                         >
-                          <LogOut className="h-5 w-5" />
-                          <span>Logout</span>
+                          {isLoggingOut ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600"></div>
+                              <span>Signing out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-5 w-5" />
+                              <span>Logout</span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>
