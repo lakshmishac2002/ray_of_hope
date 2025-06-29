@@ -131,12 +131,88 @@ const HelpRequestForm: React.FC = () => {
     }
   }, [location]);
 
+  // Direct browser geolocation implementation as fallback
+  const getLocationDirectly = () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser');
+      return;
+    }
+
+    setLocationFetchAttempts(prev => prev + 1);
+    
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        // Success callback
+        const newLocation = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          address: `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`
+        };
+        
+        setFormData(prev => ({
+          ...prev,
+          location: newLocation
+        }));
+        
+        // Try to get a more readable address using a reverse geocoding service
+        // This is a placeholder - in a real app, you'd use a geocoding service
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
+          .then(response => response.json())
+          .then(data => {
+            if (data && data.display_name) {
+              setFormData(prev => ({
+                ...prev,
+                location: {
+                  ...prev.location!,
+                  address: data.display_name
+                }
+              }));
+            }
+          })
+          .catch(error => {
+            console.error('Error getting address:', error);
+            // Keep the coordinates as the address if geocoding fails
+          });
+      },
+      (error) => {
+        // Error callback
+        console.error('Error getting location:', error);
+        let errorMessage = 'Unable to retrieve your location';
+        
+        if (error.code === 1) {
+          errorMessage = 'Location access denied by user';
+        } else if (error.code === 2) {
+          errorMessage = 'Location information unavailable';
+        } else if (error.code === 3) {
+          errorMessage = 'Location request timed out';
+        }
+        
+        alert(`Location error: ${errorMessage}. Please enter your location manually.`);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  };
+
   const handleLocationRequest = async () => {
     try {
+      // First try using the LocationContext
       setLocationFetchAttempts(prev => prev + 1);
       await requestLocation();
+      
+      // If after a short delay we still don't have location, try direct browser API
+      setTimeout(() => {
+        if (!formData.location) {
+          getLocationDirectly();
+        }
+      }, 3000);
     } catch (error) {
       console.error('Location request failed:', error);
+      // Fall back to direct browser API
+      getLocationDirectly();
     }
   };
 
@@ -513,7 +589,7 @@ const HelpRequestForm: React.FC = () => {
                           <div className="flex items-center space-x-3">
                             <button
                               type="button"
-                              onClick={handleLocationRequest}
+                              onClick={getLocationDirectly}
                               disabled={locationLoading}
                               className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
                             >
