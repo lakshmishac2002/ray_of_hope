@@ -9,56 +9,59 @@ import UserProfile from './pages/UserProfile';
 import TestPage from './pages/TestPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <LocationProvider>
-          <Router>
-            <div className="min-h-screen bg-gray-50">
-              <Routes>
-                <Route path="/" element={
-                  <ErrorBoundary>
-                    <LandingPage />
-                  </ErrorBoundary>
-                } />
-                <Route path="/auth" element={
-                  <ErrorBoundary>
-                    <AuthPage />
-                  </ErrorBoundary>
-                } />
-                <Route path="/request-help" element={
-                  <ErrorBoundary>
-                    <HelpRequestForm />
-                  </ErrorBoundary>
-                } />
-                <Route path="/dashboard" element={
-                  <ErrorBoundary>
-                    <Dashboard />
-                  </ErrorBoundary>
-                } />
-                <Route path="/category/:category" element={
-                  <ErrorBoundary>
-                    <CategoryPage />
-                  </ErrorBoundary>
-                } />
-                <Route path="/profile" element={
-                  <ErrorBoundary>
-                    <UserProfile />
-                  </ErrorBoundary>
-                } />
-                <Route path="/test" element={
-                  <ErrorBoundary>
-                    <TestPage />
-                  </ErrorBoundary>
-                } />
-              </Routes>
-            </div>
-          </Router>
-        </LocationProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <LocationProvider>
+            <Router>
+              <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
+                <Routes>
+                  <Route path="/" element={
+                    <ErrorBoundary>
+                      <LandingPage />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/auth" element={
+                    <ErrorBoundary>
+                      <AuthPage />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/request-help" element={
+                    <ErrorBoundary>
+                      <HelpRequestForm />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/dashboard" element={
+                    <ErrorBoundary>
+                      <Dashboard />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/category/:category" element={
+                    <ErrorBoundary>
+                      <CategoryPage />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/profile" element={
+                    <ErrorBoundary>
+                      <UserProfile />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/test" element={
+                    <ErrorBoundary>
+                      <TestPage />
+                    </ErrorBoundary>
+                  } />
+                </Routes>
+              </div>
+            </Router>
+          </LocationProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
