@@ -224,8 +224,9 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        location_lat: formData.location?.latitude || null,
-        location_lng: formData.location?.longitude || null,
+        // Round coordinates to 7 decimal places to prevent database rounding function errors
+        location_lat: formData.location?.latitude ? parseFloat(formData.location.latitude.toFixed(7)) : null,
+        location_lng: formData.location?.longitude ? parseFloat(formData.location.longitude.toFixed(7)) : null,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
