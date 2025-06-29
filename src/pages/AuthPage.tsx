@@ -154,16 +154,16 @@ const AuthPage: React.FC = () => {
         console.log('Account created successfully, navigating to dashboard');
         navigate('/dashboard', { replace: true });
       } catch (error: any) {
-        console.error('Registration error:', error);
-        
         // Check if the error is due to user already existing
         if (error.message?.includes('User already registered') || 
             error.message?.includes('user_already_exists')) {
+          console.warn('Registration attempt with existing email:', formData.email);
           setUserAlreadyExists(true);
           setErrors({ 
             general: `An account with ${formData.email} already exists. Please sign in instead or use a different email address.`
           });
         } else {
+          console.error('Registration error:', error);
           setErrors({ general: error.message || 'Registration failed. Please try again.' });
         }
       } finally {
