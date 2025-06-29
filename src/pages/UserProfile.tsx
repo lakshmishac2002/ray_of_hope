@@ -182,6 +182,7 @@ const UserProfile: React.FC = () => {
       setIsLoggingOut(true);
       console.log('Starting logout process...');
       
+      // Use the optimized signOut function
       await signOut();
       console.log('Logout successful, navigating to home...');
       

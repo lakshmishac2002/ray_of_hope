@@ -147,25 +147,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      setIsLoading(true);
+      // Clear local state immediately for faster UX
+      setUser(null);
+      setProfile(null);
+      setSession(null);
       
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Signout error:', error);
+      // Then make the API call in the background
+      // Use a timeout to prevent hanging
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Logout timeout')), 3000)
+      );
+      
+      const signOutPromise = supabase.auth.signOut();
+      
+      try {
+        await Promise.race([signOutPromise, timeoutPromise]);
+        console.log('Logout successful');
+      } catch (error) {
+        console.warn('Logout API call failed or timed out, but local state cleared:', error);
+        // Don't throw error since we already cleared local state
       }
       
-      // Clear state regardless of API response
-      setUser(null);
-      setProfile(null);
-      setSession(null);
     } catch (error: any) {
       console.error('Signout error:', error);
-      // Still clear local state even if API call fails
+      // Even if there's an error, ensure local state is cleared
       setUser(null);
       setProfile(null);
       setSession(null);
-    } finally {
-      setIsLoading(false);
     }
   };
 

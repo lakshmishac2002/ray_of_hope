@@ -30,7 +30,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
       
       console.log('Starting logout process...');
       
-      // Call the signOut function
+      // Call the signOut function (now optimized for speed)
       await signOut();
       
       console.log('Logout successful, navigating to home...');
