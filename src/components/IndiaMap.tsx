@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, GeoJSON } from 'react-leaflet';
 import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
+import { supabase } from '../lib/supabase';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -27,6 +28,25 @@ interface ServiceData {
   trend: 'up' | 'down' | 'stable';
 }
 
+interface HelpRequest {
+  id: string;
+  title: string;
+  category: 'emergency' | 'medical' | 'disaster' | 'community';
+  urgency: 'low' | 'medium' | 'high' | 'critical';
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  location_lat: number | null;
+  location_lng: number | null;
+  location_address: string | null;
+  created_at: string;
+  user_profiles?: {
+    name: string;
+    is_verified: boolean;
+  };
+  help_responses?: Array<{
+    id: string;
+  }>;
+}
+
 interface IndiaMapProps {
   category: string;
   height?: string;
@@ -36,176 +56,201 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
   const [serviceData, setServiceData] = useState<ServiceData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedState, setSelectedState] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock data for different categories across Indian states
-  const mockData: Record<string, ServiceData[]> = {
-    emergency: [
-      {
-        id: '1',
-        state: 'Maharashtra',
-        city: 'Mumbai',
-        position: [19.0760, 72.8777],
-        category: 'emergency',
-        count: 1247,
-        lastUpdated: '2 hours ago',
-        trend: 'up'
-      },
-      {
-        id: '2',
-        state: 'Delhi',
-        city: 'New Delhi',
-        position: [28.6139, 77.2090],
-        category: 'emergency',
-        count: 892,
-        lastUpdated: '1 hour ago',
-        trend: 'stable'
-      },
-      {
-        id: '3',
-        state: 'Karnataka',
-        city: 'Bangalore',
-        position: [12.9716, 77.5946],
-        category: 'emergency',
-        count: 634,
-        lastUpdated: '3 hours ago',
-        trend: 'down'
-      },
-      {
-        id: '4',
-        state: 'Tamil Nadu',
-        city: 'Chennai',
-        position: [13.0827, 80.2707],
-        category: 'emergency',
-        count: 567,
-        lastUpdated: '1 hour ago',
-        trend: 'up'
-      },
-      {
-        id: '5',
-        state: 'West Bengal',
-        city: 'Kolkata',
-        position: [22.5726, 88.3639],
-        category: 'emergency',
-        count: 423,
-        lastUpdated: '4 hours ago',
-        trend: 'stable'
+  // Configuration for different categories
+  const categoryConfig = {
+    emergency: {
+      icon: AlertTriangle,
+      title: 'Emergency Services',
+      description: 'Immediate assistance and crisis response across India',
+      color: 'from-red-500 to-red-600',
+      bgColor: 'bg-red-50',
+      textColor: 'text-red-800'
+    },
+    medical: {
+      icon: Stethoscope,
+      title: 'Medical Services',
+      description: 'Healthcare support and medical emergency response',
+      color: 'from-blue-500 to-blue-600',
+      bgColor: 'bg-blue-50',
+      textColor: 'text-blue-800'
+    },
+    disaster: {
+      icon: Shield,
+      title: 'Disaster Response',
+      description: 'Natural disaster relief and emergency management',
+      color: 'from-orange-500 to-orange-600',
+      bgColor: 'bg-orange-50',
+      textColor: 'text-orange-800'
+    },
+    community: {
+      icon: Home,
+      title: 'Community Services',
+      description: 'Local community support and neighborhood assistance',
+      color: 'from-green-500 to-green-600',
+      bgColor: 'bg-green-50',
+      textColor: 'text-green-800'
+    }
+  };
+
+  // Function to process help requests into map data
+  const processHelpRequests = (requests: HelpRequest[]): ServiceData[] => {
+    // Group requests by location (city/state)
+    const locationGroups: Record<string, HelpRequest[]> = {};
+    
+    requests.forEach(request => {
+      if (!request.location_lat || !request.location_lng) return;
+      
+      // Extract city and state from location_address
+      let city = 'Unknown';
+      let state = 'Unknown';
+      
+      if (request.location_address) {
+        const parts = request.location_address.split(',');
+        if (parts.length >= 2) {
+          city = parts[0].trim();
+          state = parts[parts.length - 1].trim();
+        } else {
+          city = request.location_address.trim();
+        }
       }
-    ],
-    medical: [
-      {
-        id: '6',
-        state: 'Maharashtra',
-        city: 'Pune',
-        position: [18.5204, 73.8567],
-        category: 'medical',
-        count: 789,
-        lastUpdated: '30 minutes ago',
-        trend: 'up'
-      },
-      {
-        id: '7',
-        state: 'Gujarat',
-        city: 'Ahmedabad',
-        position: [23.0225, 72.5714],
-        category: 'medical',
-        count: 456,
-        lastUpdated: '2 hours ago',
-        trend: 'stable'
-      },
-      {
-        id: '8',
-        state: 'Rajasthan',
-        city: 'Jaipur',
-        position: [26.9124, 75.7873],
-        category: 'medical',
-        count: 334,
-        lastUpdated: '1 hour ago',
-        trend: 'up'
-      },
-      {
-        id: '9',
-        state: 'Uttar Pradesh',
-        city: 'Lucknow',
-        position: [26.8467, 80.9462],
-        category: 'medical',
-        count: 612,
-        lastUpdated: '45 minutes ago',
-        trend: 'down'
+      
+      const locationKey = `${city}, ${state}`;
+      if (!locationGroups[locationKey]) {
+        locationGroups[locationKey] = [];
       }
-    ],
-    disaster: [
-      {
-        id: '10',
-        state: 'Kerala',
-        city: 'Kochi',
-        position: [9.9312, 76.2673],
-        category: 'disaster',
-        count: 234,
-        lastUpdated: '6 hours ago',
-        trend: 'stable'
-      },
-      {
-        id: '11',
-        state: 'Odisha',
-        city: 'Bhubaneswar',
-        position: [20.2961, 85.8245],
-        category: 'disaster',
-        count: 178,
-        lastUpdated: '3 hours ago',
-        trend: 'up'
-      },
-      {
-        id: '12',
-        state: 'Assam',
-        city: 'Guwahati',
-        position: [26.1445, 91.7362],
-        category: 'disaster',
-        count: 145,
-        lastUpdated: '5 hours ago',
-        trend: 'down'
+      
+      locationGroups[locationKey].push(request);
+    });
+    
+    // Convert grouped data to ServiceData format
+    return Object.entries(locationGroups).map(([location, requests]) => {
+      const [city, state] = location.split(',').map(part => part.trim());
+      const firstRequest = requests[0];
+      
+      // Calculate trend based on recent activity
+      const recentRequests = requests.filter(r => 
+        new Date(r.created_at) > new Date(Date.now() - 24 * 60 * 60 * 1000)
+      );
+      
+      let trend: 'up' | 'down' | 'stable' = 'stable';
+      if (recentRequests.length > 5) {
+        trend = 'up';
+      } else if (recentRequests.length < 2) {
+        trend = 'down';
       }
-    ],
-    community: [
-      {
-        id: '13',
-        state: 'Punjab',
-        city: 'Chandigarh',
-        position: [30.7333, 76.7794],
-        category: 'community',
-        count: 567,
-        lastUpdated: '2 hours ago',
-        trend: 'up'
-      },
-      {
-        id: '14',
-        state: 'Haryana',
-        city: 'Gurugram',
-        position: [28.4595, 77.0266],
-        category: 'community',
-        count: 445,
-        lastUpdated: '1 hour ago',
-        trend: 'stable'
-      },
-      {
-        id: '15',
-        state: 'Madhya Pradesh',
-        city: 'Bhopal',
-        position: [23.2599, 77.4126],
-        category: 'community',
-        count: 323,
-        lastUpdated: '3 hours ago',
-        trend: 'up'
-      }
-    ]
+      
+      // Find the most recent request to show last updated time
+      const sortedRequests = [...requests].sort((a, b) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      
+      const lastUpdated = sortedRequests[0]?.created_at 
+        ? formatTimeAgo(sortedRequests[0].created_at)
+        : 'unknown';
+      
+      return {
+        id: city.toLowerCase().replace(/\s+/g, '-'),
+        state,
+        city,
+        position: [firstRequest.location_lat!, firstRequest.location_lng!] as LatLngExpression,
+        category: firstRequest.category,
+        count: requests.length,
+        lastUpdated,
+        trend
+      };
+    });
+  };
+
+  const formatTimeAgo = (dateString: string): string => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 60) {
+      return `${diffInMinutes} min ago`;
+    }
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+      return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    }
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
   };
 
   useEffect(() => {
-    setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setServiceData(mockData[category] || []);
-      setIsLoading(false);
-    }, 1000);
+    const fetchHelpRequests = async () => {
+      setIsLoading(true);
+      setError(null);
+      
+      try {
+        let query = supabase
+          .from('help_requests')
+          .select(`
+            id,
+            title,
+            category,
+            urgency,
+            status,
+            location_lat,
+            location_lng,
+            location_address,
+            created_at,
+            user_profiles!help_requests_user_id_fkey (
+              name,
+              is_verified
+            ),
+            help_responses (
+              id
+            )
+          `)
+          .in('status', ['pending', 'in_progress'])
+          .not('location_lat', 'is', null)
+          .not('location_lng', 'is', null);
+        
+        // Apply category filter if not 'all'
+        if (category && category !== 'all') {
+          query = query.eq('category', category);
+        }
+        
+        const { data, error: queryError } = await query;
+        
+        if (queryError) {
+          console.error('Error fetching help requests:', queryError);
+          setError(queryError.message);
+          return;
+        }
+        
+        if (!data || data.length === 0) {
+          console.log('No help requests found with valid coordinates');
+          setServiceData([]);
+          return;
+        }
+        
+        console.log('Fetched help requests:', data);
+        
+        // Process the data into the format needed for the map
+        const processedData = processHelpRequests(data as HelpRequest[]);
+        setServiceData(processedData);
+      } catch (err: any) {
+        console.error('Error in fetchHelpRequests:', err);
+        setError(err.message || 'An error occurred while fetching data');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchHelpRequests();
+    
+    // Set up a refresh interval
+    const interval = setInterval(() => {
+      fetchHelpRequests();
+    }, 60000); // Refresh every minute
+    
+    return () => clearInterval(interval);
   }, [category]);
 
   const getMarkerIcon = (data: ServiceData) => {
@@ -269,6 +314,42 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
             className="w-8 h-8 border-3 border-orange-500 border-t-transparent rounded-full"
           />
+        </div>
+      )}
+
+      {/* Error Message */}
+      {error && (
+        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center">
+            <AlertTriangle className="h-8 w-8 text-red-500 mx-auto mb-2" />
+            <h3 className="text-lg font-semibold text-red-700 mb-2">Error Loading Data</h3>
+            <p className="text-red-600 mb-4">{error}</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* No Data Message */}
+      {!isLoading && !error && serviceData.length === 0 && (
+        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md text-center">
+            <MapPin className="h-12 w-12 text-blue-400 mx-auto mb-3" />
+            <h3 className="text-xl font-semibold text-blue-800 mb-2">No Data Available</h3>
+            <p className="text-blue-600 mb-4">
+              There are currently no help requests with location data for the selected category.
+            </p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              Refresh Data
+            </button>
+          </div>
         </div>
       )}
 
@@ -376,7 +457,7 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span>Low Volume (&lt;200)</span>
+            <span>Low Volume (<200)</span>
           </div>
         </div>
       </div>
