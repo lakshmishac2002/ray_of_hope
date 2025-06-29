@@ -14,17 +14,30 @@ import {
   X
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { formatDistanceToNow } from 'date-fns';
 
 interface HelpRequest {
   id: string;
   title: string;
   category: 'emergency' | 'medical' | 'disaster' | 'community';
   urgency: 'low' | 'medium' | 'high' | 'critical';
-  location: string;
-  timeAgo: string;
-  distance: number;
-  helpersNeeded: number;
-  helpersResponded: number;
+  location_address: string | null;
+  created_at: string;
+  user_profiles?: {
+    name: string;
+    is_verified: boolean;
+  };
+  help_responses?: Array<{
+    id: string;
+    helper_id: string;
+    status: string;
+    user_profiles: {
+      name: string;
+      is_verified: boolean;
+    };
+  }>;
+  max_helpers: number;
 }
 
 interface RequestsFeedSidebarProps {
@@ -38,130 +51,102 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
   const [filter, setFilter] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
 
-  // Mock real-time requests data
-  const mockRequests: HelpRequest[] = [
-    {
-      id: '1',
-      title: 'Medical emergency - chest pain',
-      category: 'medical',
-      urgency: 'critical',
-      location: 'Bandra West, Mumbai',
-      timeAgo: '2 min ago',
-      distance: 0.8,
-      helpersNeeded: 1,
-      helpersResponded: 0
-    },
-    {
-      id: '2',
-      title: 'Need help with groceries for elderly',
-      category: 'community',
-      urgency: 'medium',
-      location: 'Andheri East, Mumbai',
-      timeAgo: '5 min ago',
-      distance: 1.2,
-      helpersNeeded: 1,
-      helpersResponded: 2
-    },
-    {
-      id: '3',
-      title: 'Car breakdown on highway',
-      category: 'emergency',
-      urgency: 'high',
-      location: 'Western Express Highway',
-      timeAgo: '8 min ago',
-      distance: 3.5,
-      helpersNeeded: 1,
-      helpersResponded: 0
-    },
-    {
-      id: '4',
-      title: 'Flood cleanup assistance needed',
-      category: 'disaster',
-      urgency: 'high',
-      location: 'Worli, Mumbai',
-      timeAgo: '12 min ago',
-      distance: 2.1,
-      helpersNeeded: 4,
-      helpersResponded: 2
-    },
-    {
-      id: '5',
-      title: 'Help moving furniture',
-      category: 'community',
-      urgency: 'low',
-      location: 'Powai, Mumbai',
-      timeAgo: '15 min ago',
-      distance: 4.2,
-      helpersNeeded: 3,
-      helpersResponded: 1
-    },
-    {
-      id: '6',
-      title: 'Senior citizen needs medication pickup',
-      category: 'medical',
-      urgency: 'medium',
-      location: 'Juhu, Mumbai',
-      timeAgo: '18 min ago',
-      distance: 2.8,
-      helpersNeeded: 1,
-      helpersResponded: 0
-    }
+  const categories = [
+    { id: 'all', label: 'All Categories', icon: Heart },
+    { id: 'emergency', label: 'Emergency', icon: AlertTriangle },
+    { id: 'medical', label: 'Medical', icon: Stethoscope },
+    { id: 'disaster', label: 'Disaster', icon: Shield },
+    { id: 'community', label: 'Community', icon: Home }
   ];
 
-  useEffect(() => {
-    // Simulate real-time updates with error handling
-    const loadRequests = () => {
+  const loadRequests = async () => {
+    try {
       setIsLoading(true);
       setError(null);
       
-      try {
-        setTimeout(() => {
-          // Simulate occasional network errors
-          if (Math.random() > 0.95) {
-            throw new Error('Network error');
-          }
-          setRequests(mockRequests);
-          setIsLoading(false);
-        }, 500);
-      } catch (error: any) {
-        console.error('Error loading requests:', error);
-        setError(error.message || 'Failed to load requests');
-        setIsLoading(false);
-      }
-    };
+      console.log('Loading help requests from Supabase...');
+      
+      let query = supabase
+        .from('help_requests')
+        .select(`
+          id,
+          title,
+          category,
+          urgency,
+          location_address,
+          created_at,
+          max_helpers,
+          user_profiles!help_requests_user_id_fkey (
+            name,
+            is_verified
+          ),
+          help_responses (
+            id,
+            helper_id,
+            status,
+            user_profiles!help_responses_helper_id_fkey (
+              name,
+              is_verified
+            )
+          )
+        `)
+        .in('status', ['pending', 'in_progress'])
+        .order('created_at', { ascending: false })
+        .limit(50);
 
+      // Apply category filter if not 'all'
+      if (filter !== 'all') {
+        query = query.eq('category', filter);
+      }
+
+      const { data, error: queryError } = await query;
+      
+      if (queryError) {
+        console.error('Supabase query error:', queryError);
+        throw queryError;
+      }
+      
+      console.log('Loaded help requests:', data);
+      setRequests(data || []);
+    } catch (err: any) {
+      console.error('Error loading help requests:', err);
+      setError(err.message || 'Failed to load help requests');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (isOpen) {
       loadRequests();
 
-      // Simulate real-time updates every 30 seconds
+      // Set up real-time updates every 30 seconds when sidebar is open
       const interval = setInterval(() => {
-        if (Math.random() > 0.7) {
-          loadRequests();
-        }
+        loadRequests();
       }, 30000);
 
       return () => clearInterval(interval);
     }
-  }, [isOpen]);
+  }, [isOpen, filter]);
 
   const getCategoryIcon = (category: string) => {
-    const icons = {
+    const categoryMap = {
       emergency: AlertTriangle,
       medical: Stethoscope,
       disaster: Shield,
       community: Home
     };
-    return icons[category as keyof typeof icons] || Heart;
+    return categoryMap[category as keyof typeof categoryMap] || Heart;
   };
 
   const getCategoryColor = (category: string) => {
-    const colors = {
+    const colorMap = {
       emergency: 'text-red-600 bg-red-100',
       medical: 'text-blue-600 bg-blue-100',
       disaster: 'text-orange-600 bg-orange-100',
       community: 'text-green-600 bg-green-100'
     };
-    return colors[category as keyof typeof colors] || 'text-gray-600 bg-gray-100';
+    return colorMap[category as keyof typeof colorMap] || 'text-gray-600 bg-gray-100';
   };
 
   const getUrgencyColor = (urgency: string) => {
@@ -174,27 +159,20 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
     return colors[urgency as keyof typeof colors] || 'bg-gray-500';
   };
 
-  const filteredRequests = filter === 'all' 
-    ? requests 
-    : requests.filter(req => req.category === filter);
-
-  const refreshFeed = () => {
-    setIsLoading(true);
-    setError(null);
-    
+  const getTimeAgo = (dateString: string) => {
     try {
-      setTimeout(() => {
-        // Simulate new requests
-        const newRequests = [...mockRequests].sort(() => Math.random() - 0.5);
-        setRequests(newRequests);
-        setIsLoading(false);
-      }, 1000);
-    } catch (error: any) {
-      console.error('Error refreshing feed:', error);
-      setError('Failed to refresh feed');
-      setIsLoading(false);
+      return formatDistanceToNow(new Date(dateString), { addSuffix: true });
+    } catch (error) {
+      console.error('Error formatting date:', error);
+      return 'Unknown time';
     }
   };
+
+  const refreshFeed = async () => {
+    await loadRequests();
+  };
+
+  const filteredRequests = requests;
 
   return (
     <AnimatePresence>
@@ -246,13 +224,7 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
             {/* Filter Tabs */}
             <div className="border-b border-gray-200 bg-gray-50">
               <div className="flex overflow-x-auto">
-                {[
-                  { id: 'all', label: 'All', icon: Heart },
-                  { id: 'emergency', label: 'Emergency', icon: AlertTriangle },
-                  { id: 'medical', label: 'Medical', icon: Stethoscope },
-                  { id: 'disaster', label: 'Disaster', icon: Shield },
-                  { id: 'community', label: 'Community', icon: Home }
-                ].map((tab) => {
+                {categories.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <button
@@ -298,6 +270,8 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
                 <div className="space-y-1">
                   {filteredRequests.map((request, index) => {
                     const CategoryIcon = getCategoryIcon(request.category);
+                    const helpersCount = request.help_responses?.length || 0;
+                    
                     return (
                       <motion.div
                         key={request.id}
@@ -325,10 +299,12 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
                               {/* Location and Time */}
                               <div className="flex items-center space-x-2 text-xs text-gray-500 mb-2">
                                 <MapPin className="h-3 w-3" />
-                                <span className="truncate">{request.location}</span>
+                                <span className="truncate">
+                                  {request.location_address || 'Location not specified'}
+                                </span>
                                 <span>•</span>
                                 <Clock className="h-3 w-3" />
-                                <span>{request.timeAgo}</span>
+                                <span>{getTimeAgo(request.created_at)}</span>
                               </div>
 
                               {/* Urgency and Progress */}
@@ -338,16 +314,19 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
                                   <span className="text-xs text-gray-600 capitalize">{request.urgency}</span>
                                 </div>
                                 <div className="text-xs text-gray-500">
-                                  {request.helpersResponded}/{request.helpersNeeded} helpers
+                                  {helpersCount}/{request.max_helpers} helpers
                                 </div>
                               </div>
 
-                              {/* Distance */}
-                              <div className="mt-1">
-                                <span className="text-xs text-orange-600 font-medium">
-                                  {request.distance} km away
-                                </span>
-                              </div>
+                              {/* Requester info (if not anonymous) */}
+                              {request.user_profiles && (
+                                <div className="mt-1 flex items-center space-x-1 text-xs text-gray-500">
+                                  <span>by {request.user_profiles.name}</span>
+                                  {request.user_profiles.is_verified && (
+                                    <span className="text-green-600">✓</span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </Link>
