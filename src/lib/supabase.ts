@@ -53,11 +53,9 @@ export interface Database {
     };
     Enums: {
       user_role: 'helper' | 'requester' | 'both';
-      request_category: 'emergency' | 'medical' | 'disaster' | 'community';
-      request_urgency: 'low' | 'medium' | 'high' | 'critical';
-      request_status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-      contact_method: 'app' | 'phone' | 'both';
-      response_status: 'offered' | 'accepted' | 'declined' | 'completed';
+      help_category: 'emergency' | 'medical' | 'disaster' | 'community';
+      help_urgency: 'low' | 'medium' | 'high' | 'critical';
+      help_status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
       notification_type: 'help_request' | 'help_response' | 'emergency_alert' | 'system';
     };
   };
@@ -84,13 +82,13 @@ export interface HelpRequest {
   user_id: string;
   title: string;
   description: string;
-  category: Database['public']['Enums']['request_category'];
-  urgency: Database['public']['Enums']['request_urgency'];
-  status: Database['public']['Enums']['request_status'];
+  category: Database['public']['Enums']['help_category'];
+  urgency: Database['public']['Enums']['help_urgency'];
+  status: Database['public']['Enums']['help_status'];
   location_lat?: number;
   location_lng?: number;
   location_address?: string;
-  contact_method: Database['public']['Enums']['contact_method'];
+  contact_method: string;
   is_anonymous: boolean;
   max_helpers: number;
   attachments?: any[];
@@ -103,7 +101,7 @@ export interface HelpResponse {
   id: string;
   request_id: string;
   helper_id: string;
-  status: Database['public']['Enums']['response_status'];
+  status: string;
   message?: string;
   estimated_arrival?: string;
   created_at: string;
@@ -121,7 +119,7 @@ export interface SupabaseNotification {
   created_at: string;
 }
 
-// Helper functions for common operations with improved error handling and timeouts
+// Enhanced helper functions with better error handling and performance
 export const getCurrentUser = async () => {
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
@@ -149,17 +147,33 @@ export const getUserProfile = async (userId: string) => {
   }
 };
 
+export const createUserProfile = async (profileData: Database['public']['Tables']['user_profiles']['Insert']) => {
+  try {
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .insert(profileData)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error creating user profile:', error);
+    throw error;
+  }
+};
+
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>) => {
   try {
-    // Use the database function for better security and validation
-    const { data, error } = await supabase.rpc('update_user_profile', {
-      profile_id: userId,
-      profile_name: updates.name,
-      profile_phone: updates.phone,
-      profile_bio: updates.bio,
-      profile_location: updates.location,
-      profile_emergency_contact: updates.emergency_contact
-    });
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .update({
+        ...updates,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', userId)
+      .select()
+      .single();
 
     if (error) throw error;
     return data;
@@ -174,7 +188,13 @@ export const createHelpRequest = async (request: Database['public']['Tables']['h
     const { data, error } = await supabase
       .from('help_requests')
       .insert(request)
-      .select()
+      .select(`
+        *,
+        user_profiles!help_requests_user_id_fkey (
+          name,
+          is_verified
+        )
+      `)
       .single();
     
     if (error) throw error;
@@ -190,6 +210,7 @@ export const getHelpRequests = async (filters?: {
   urgency?: string;
   status?: string;
   limit?: number;
+  userId?: string;
 }) => {
   try {
     let query = supabase
@@ -198,7 +219,17 @@ export const getHelpRequests = async (filters?: {
         *,
         user_profiles!help_requests_user_id_fkey (
           name,
-          is_verified
+          is_verified,
+          location
+        ),
+        help_responses (
+          id,
+          helper_id,
+          status,
+          user_profiles!help_responses_helper_id_fkey (
+            name,
+            is_verified
+          )
         )
       `)
       .order('created_at', { ascending: false });
@@ -215,6 +246,10 @@ export const getHelpRequests = async (filters?: {
       query = query.eq('status', filters.status);
     } else {
       query = query.in('status', ['pending', 'in_progress']);
+    }
+
+    if (filters?.userId) {
+      query = query.eq('user_id', filters.userId);
     }
     
     if (filters?.limit) {
@@ -235,7 +270,17 @@ export const createHelpResponse = async (response: Database['public']['Tables'][
     const { data, error } = await supabase
       .from('help_responses')
       .insert(response)
-      .select()
+      .select(`
+        *,
+        help_requests!help_responses_request_id_fkey (
+          title,
+          user_id
+        ),
+        user_profiles!help_responses_helper_id_fkey (
+          name,
+          is_verified
+        )
+      `)
       .single();
     
     if (error) throw error;
@@ -263,15 +308,52 @@ export const getNotifications = async (userId: string, limit = 50) => {
   }
 };
 
+export const createNotification = async (notification: Database['public']['Tables']['notifications']['Insert']) => {
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert(notification)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error creating notification:', error);
+    throw error;
+  }
+};
+
 export const markNotificationAsRead = async (notificationId: string) => {
   try {
-    const { error } = await supabase.rpc('mark_notification_read', {
-      notification_id: notificationId
-    });
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', notificationId);
     
     if (error) throw error;
   } catch (error) {
     console.error('Error marking notification as read:', error);
+    throw error;
+  }
+};
+
+export const updateHelpRequestStatus = async (requestId: string, status: Database['public']['Enums']['help_status']) => {
+  try {
+    const { data, error } = await supabase
+      .from('help_requests')
+      .update({ 
+        status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', requestId)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error updating help request status:', error);
     throw error;
   }
 };
@@ -322,6 +404,68 @@ export const subscribeToNotifications = (userId: string, callback: (payload: any
     });
 };
 
+export const subscribeToHelpResponses = (requestId: string, callback: (payload: any) => void) => {
+  return supabase
+    .channel(`help_responses_${requestId}`)
+    .on('postgres_changes', 
+      { 
+        event: '*', 
+        schema: 'public', 
+        table: 'help_responses',
+        filter: `request_id=eq.${requestId}`
+      }, 
+      (payload) => {
+        try {
+          callback(payload);
+        } catch (error) {
+          console.error('Error in help responses subscription callback:', error);
+        }
+      }
+    )
+    .subscribe((status) => {
+      console.log('Help responses subscription status:', status);
+    });
+};
+
+// Analytics and reporting functions
+export const getHelpRequestAnalytics = async (userId?: string) => {
+  try {
+    let query = supabase
+      .from('help_requests')
+      .select('category, urgency, status, created_at');
+
+    if (userId) {
+      query = query.eq('user_id', userId);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    // Process analytics data
+    const analytics = {
+      totalRequests: data.length,
+      byCategory: data.reduce((acc: any, req) => {
+        acc[req.category] = (acc[req.category] || 0) + 1;
+        return acc;
+      }, {}),
+      byUrgency: data.reduce((acc: any, req) => {
+        acc[req.urgency] = (acc[req.urgency] || 0) + 1;
+        return acc;
+      }, {}),
+      byStatus: data.reduce((acc: any, req) => {
+        acc[req.status] = (acc[req.status] || 0) + 1;
+        return acc;
+      }, {}),
+      recentActivity: data.slice(0, 10)
+    };
+
+    return analytics;
+  } catch (error) {
+    console.error('Error getting help request analytics:', error);
+    throw error;
+  }
+};
+
 // Connection health check
 export const checkConnection = async () => {
   try {
@@ -334,5 +478,59 @@ export const checkConnection = async () => {
   } catch (error) {
     console.error('Connection check failed:', error);
     return false;
+  }
+};
+
+// Batch operations for better performance
+export const batchCreateNotifications = async (notifications: Database['public']['Tables']['notifications']['Insert'][]) => {
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert(notifications)
+      .select();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error batch creating notifications:', error);
+    throw error;
+  }
+};
+
+// Search functionality
+export const searchHelpRequests = async (searchTerm: string, filters?: {
+  category?: string;
+  urgency?: string;
+  location?: string;
+}) => {
+  try {
+    let query = supabase
+      .from('help_requests')
+      .select(`
+        *,
+        user_profiles!help_requests_user_id_fkey (
+          name,
+          is_verified,
+          location
+        )
+      `)
+      .or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,location_address.ilike.%${searchTerm}%`)
+      .in('status', ['pending', 'in_progress'])
+      .order('created_at', { ascending: false });
+
+    if (filters?.category) {
+      query = query.eq('category', filters.category);
+    }
+    
+    if (filters?.urgency) {
+      query = query.eq('urgency', filters.urgency);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error searching help requests:', error);
+    throw error;
   }
 };
