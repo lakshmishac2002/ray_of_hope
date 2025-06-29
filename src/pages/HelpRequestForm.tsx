@@ -216,10 +216,6 @@ const HelpRequestForm: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      // Round latitude and longitude to 6 decimal places to prevent database rounding issues
-      const roundedLat = formData.location?.latitude ? Math.round(formData.location.latitude * 1000000) / 1000000 : null;
-      const roundedLng = formData.location?.longitude ? Math.round(formData.location.longitude * 1000000) / 1000000 : null;
-
       // Prepare the help request data for database
       const helpRequestData = {
         user_id: user.id,
@@ -228,8 +224,8 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        location_lat: roundedLat,
-        location_lng: roundedLng,
+        location_lat: formData.location?.latitude || null,
+        location_lng: formData.location?.longitude || null,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
