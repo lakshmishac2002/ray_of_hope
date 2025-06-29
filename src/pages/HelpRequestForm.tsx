@@ -49,6 +49,7 @@ const HelpRequestForm: React.FC = () => {
   const [locationPermissionRequested, setLocationPermissionRequested] = useState(false);
   const [locationFetchAttempts, setLocationFetchAttempts] = useState(0);
   const [manualLocationInput, setManualLocationInput] = useState('');
+  const [directLocationLoading, setDirectLocationLoading] = useState(false);
   const [formData, setFormData] = useState<HelpRequest>({
     category: '',
     urgency: 'medium',
@@ -138,6 +139,7 @@ const HelpRequestForm: React.FC = () => {
       return;
     }
 
+    setDirectLocationLoading(true);
     setLocationFetchAttempts(prev => prev + 1);
     
     navigator.geolocation.getCurrentPosition(
@@ -146,7 +148,7 @@ const HelpRequestForm: React.FC = () => {
         const newLocation = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-          address: `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`
+          address: `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`
         };
         
         setFormData(prev => ({
@@ -155,7 +157,6 @@ const HelpRequestForm: React.FC = () => {
         }));
         
         // Try to get a more readable address using a reverse geocoding service
-        // This is a placeholder - in a real app, you'd use a geocoding service
         fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
           .then(response => response.json())
           .then(data => {
@@ -172,6 +173,9 @@ const HelpRequestForm: React.FC = () => {
           .catch(error => {
             console.error('Error getting address:', error);
             // Keep the coordinates as the address if geocoding fails
+          })
+          .finally(() => {
+            setDirectLocationLoading(false);
           });
       },
       (error) => {
@@ -188,6 +192,7 @@ const HelpRequestForm: React.FC = () => {
         }
         
         alert(`Location error: ${errorMessage}. Please enter your location manually.`);
+        setDirectLocationLoading(false);
       },
       {
         enableHighAccuracy: true,
@@ -309,13 +314,6 @@ const HelpRequestForm: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      // Round coordinates to 6 decimal places to ensure consistent precision
-      // This prevents database function signature issues with the round() function
-      const roundedLatitude = formData.location?.latitude ? 
-        Math.round(formData.location.latitude * 1000000) / 1000000 : null;
-      const roundedLongitude = formData.location?.longitude ? 
-        Math.round(formData.location.longitude * 1000000) / 1000000 : null;
-
       // Prepare the help request data for database
       const helpRequestData = {
         user_id: user.id,
@@ -324,9 +322,9 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        // Use rounded coordinates to prevent PostgreSQL round() function errors
-        location_lat: roundedLatitude,
-        location_lng: roundedLongitude,
+        // Use location data if available
+        location_lat: formData.location?.latitude || null,
+        location_lng: formData.location?.longitude || null,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
@@ -589,11 +587,11 @@ const HelpRequestForm: React.FC = () => {
                           <div className="flex items-center space-x-3">
                             <button
                               type="button"
-                              onClick={getLocationDirectly}
-                              disabled={locationLoading}
+                              onClick={handleLocationRequest}
+                              disabled={locationLoading || directLocationLoading}
                               className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
                             >
-                              {locationLoading ? (
+                              {locationLoading || directLocationLoading ? (
                                 <>
                                   <Loader className="h-5 w-5 animate-spin" />
                                   <span>Detecting Location...</span>
@@ -613,7 +611,7 @@ const HelpRequestForm: React.FC = () => {
                             )}
                           </div>
                           
-                          {locationLoading && (
+                          {(locationLoading || directLocationLoading) && (
                             <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
                               <Loader className="h-4 w-4 animate-spin" />
                               <span>Fetching your location... This may take a moment.</span>
