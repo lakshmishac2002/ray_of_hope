@@ -6,12 +6,14 @@ import HelpRequestForm from './pages/HelpRequestForm';
 import Dashboard from './pages/Dashboard';
 import CategoryPage from './pages/CategoryPage';
 import UserProfile from './pages/UserProfile';
-import TestPage from './pages/TestPage';
 import AdminDashboard from './pages/AdminDashboard';
+import ProfileCompletion from './pages/ProfileCompletion';
+import TestPage from './pages/TestPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -34,12 +36,16 @@ function App() {
                   } />
                   <Route path="/request-help" element={
                     <ErrorBoundary>
-                      <HelpRequestForm />
+                      <ProtectedRoute requireCompleteProfile={false}>
+                        <HelpRequestForm />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/dashboard" element={
                     <ErrorBoundary>
-                      <Dashboard />
+                      <ProtectedRoute>
+                        <Dashboard />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/category/:category" element={
@@ -49,12 +55,23 @@ function App() {
                   } />
                   <Route path="/profile" element={
                     <ErrorBoundary>
-                      <UserProfile />
+                      <ProtectedRoute>
+                        <UserProfile />
+                      </ProtectedRoute>
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/complete-profile" element={
+                    <ErrorBoundary>
+                      <ProtectedRoute requireCompleteProfile={false}>
+                        <ProfileCompletion />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/admin" element={
                     <ErrorBoundary>
-                      <AdminDashboard />
+                      <ProtectedRoute>
+                        <AdminDashboard />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/test" element={
