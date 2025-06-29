@@ -12,7 +12,6 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   guestAccess: () => void;
-  createTestUser: () => Promise<{ email: string; password: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -113,52 +112,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       });
-    }
-  };
-
-  const createTestUser = async (): Promise<{ email: string; password: string }> => {
-    const timestamp = Date.now();
-    const testEmail = `test${timestamp}@example.com`;
-    const testPassword = 'password123';
-    
-    try {
-      console.log('Creating test user:', testEmail);
-      
-      // Create the auth user
-      const { data, error } = await supabase.auth.signUp({
-        email: testEmail,
-        password: testPassword
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      // Create the user profile
-      if (data.user) {
-        const profileData = {
-          id: data.user.id,
-          name: 'Test User',
-          role: 'both' as const,
-          is_verified: false,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        };
-
-        const { error: profileError } = await supabase
-          .from('user_profiles')
-          .insert(profileData);
-
-        if (profileError) {
-          console.error('Error creating test user profile:', profileError);
-        }
-      }
-
-      console.log('Test user created successfully:', testEmail);
-      return { email: testEmail, password: testPassword };
-    } catch (error: any) {
-      console.error('Error creating test user:', error);
-      throw new Error(`Failed to create test user: ${error.message}`);
     }
   };
 
@@ -408,8 +361,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signIn,
     signOut,
     updateProfile,
-    guestAccess,
-    createTestUser
+    guestAccess
   };
 
   return (
