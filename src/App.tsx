@@ -2,17 +2,16 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
-import ProfileCompletion from './pages/ProfileCompletion';
 import HelpRequestForm from './pages/HelpRequestForm';
 import Dashboard from './pages/Dashboard';
 import CategoryPage from './pages/CategoryPage';
 import UserProfile from './pages/UserProfile';
 import TestPage from './pages/TestPage';
+import AdminDashboard from './pages/AdminDashboard';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
-import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -33,25 +32,14 @@ function App() {
                       <AuthPage />
                     </ErrorBoundary>
                   } />
-                  <Route path="/complete-profile" element={
-                    <ErrorBoundary>
-                      <ProtectedRoute requireAuth={true}>
-                        <ProfileCompletion />
-                      </ProtectedRoute>
-                    </ErrorBoundary>
-                  } />
                   <Route path="/request-help" element={
                     <ErrorBoundary>
-                      <ProtectedRoute requireAuth={true}>
-                        <HelpRequestForm />
-                      </ProtectedRoute>
+                      <HelpRequestForm />
                     </ErrorBoundary>
                   } />
                   <Route path="/dashboard" element={
                     <ErrorBoundary>
-                      <ProtectedRoute requireAuth={true}>
-                        <Dashboard />
-                      </ProtectedRoute>
+                      <Dashboard />
                     </ErrorBoundary>
                   } />
                   <Route path="/category/:category" element={
@@ -61,9 +49,12 @@ function App() {
                   } />
                   <Route path="/profile" element={
                     <ErrorBoundary>
-                      <ProtectedRoute requireAuth={true}>
-                        <UserProfile />
-                      </ProtectedRoute>
+                      <UserProfile />
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/admin" element={
+                    <ErrorBoundary>
+                      <AdminDashboard />
                     </ErrorBoundary>
                   } />
                   <Route path="/test" element={
