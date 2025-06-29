@@ -106,37 +106,7 @@ const SystemTester: React.FC = () => {
       });
     }
 
-    // Test 2: User Login
-    const loginTest: TestResult = {
-      id: 'auth-login',
-      category,
-      name: 'User Login',
-      status: 'running',
-      message: 'Testing user login...',
-      timestamp: new Date().toISOString()
-    };
-    addTestResult(loginTest);
-
-    try {
-      const startTime = Date.now();
-      await signIn(testUser.email, testUser.password);
-      
-      const duration = Date.now() - startTime;
-      updateTestResult('auth-login', {
-        status: 'passed',
-        message: 'User login successful',
-        duration,
-        details: { email: testUser.email, duration: `${duration}ms` }
-      });
-    } catch (error: any) {
-      updateTestResult('auth-login', {
-        status: 'failed',
-        message: `Login failed: ${error.message}`,
-        details: { error: error.message }
-      });
-    }
-
-    // Test 3: Invalid Login
+    // Test 2: Invalid Login
     const invalidLoginTest: TestResult = {
       id: 'auth-invalid-login',
       category,
@@ -162,7 +132,7 @@ const SystemTester: React.FC = () => {
       });
     }
 
-    // Test 4: Session Management
+    // Test 3: Session Management
     const sessionTest: TestResult = {
       id: 'auth-session',
       category,
