@@ -26,6 +26,7 @@ const AuthPage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [userAlreadyExists, setUserAlreadyExists] = useState(false);
   
   const { signIn, signUp, guestAccess, isLoading } = useAuth();
   const navigate = useNavigate();
@@ -107,6 +108,7 @@ const AuthPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       setErrors({});
+      setUserAlreadyExists(false);
 
       if (isLogin) {
         console.log('Attempting to sign in with:', formData.email);
@@ -141,6 +143,8 @@ const AuthPage: React.FC = () => {
     if (verified) {
       try {
         setIsSubmitting(true);
+        setErrors({});
+        setUserAlreadyExists(false);
         console.log('Verification successful, creating account');
         await signUp(formData.email, formData.password, {
           name: formData.name,
@@ -151,7 +155,17 @@ const AuthPage: React.FC = () => {
         navigate('/dashboard', { replace: true });
       } catch (error: any) {
         console.error('Registration error:', error);
-        setErrors({ general: error.message || 'Registration failed. Please try again.' });
+        
+        // Check if the error is due to user already existing
+        if (error.message?.includes('User already registered') || 
+            error.message?.includes('user_already_exists')) {
+          setUserAlreadyExists(true);
+          setErrors({ 
+            general: `An account with ${formData.email} already exists. Please sign in instead or use a different email address.`
+          });
+        } else {
+          setErrors({ general: error.message || 'Registration failed. Please try again.' });
+        }
       } finally {
         setIsSubmitting(false);
       }
@@ -192,6 +206,21 @@ const AuthPage: React.FC = () => {
     setErrors({});
     setShowForgotPassword(false);
     setResetEmailSent(false);
+    setUserAlreadyExists(false);
+  };
+
+  const switchToSignIn = () => {
+    setIsLogin(true);
+    setErrors({});
+    setUserAlreadyExists(false);
+    // Keep the email but clear other fields
+    setFormData({
+      ...formData,
+      name: '',
+      phone: '',
+      confirmPassword: '',
+      role: 'both'
+    });
   };
 
   // Show loading state
@@ -663,26 +692,30 @@ const AuthPage: React.FC = () => {
             </motion.div>
           )}
 
-          {/* Account Creation Suggestion for Login Errors */}
-          {isLogin && !showForgotPassword && errors.general && errors.general.includes("couldn't find an account") && (
+          {/* Account Creation Suggestion for Login Errors or User Already Exists */}
+          {((isLogin && !showForgotPassword && errors.general && errors.general.includes("couldn't find an account")) || 
+            userAlreadyExists) && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg"
             >
               <p className="text-sm text-blue-700 mb-2">
-                New to Ray of Hope?
+                {userAlreadyExists 
+                  ? "Account already exists with this email"
+                  : "New to Ray of Hope?"
+                }
               </p>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => {
+                onClick={userAlreadyExists ? switchToSignIn : () => {
                   setIsLogin(false);
                   setErrors({});
                 }}
                 className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
               >
-                Create New Account
+                {userAlreadyExists ? "Sign In Instead" : "Create New Account"}
               </motion.button>
             </motion.div>
           )}
