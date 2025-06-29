@@ -4,6 +4,7 @@ import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '../lib/supabase';
+import { AlertTriangle, MapPin, Search } from 'lucide-react';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -25,6 +26,9 @@ interface MapLocation {
   title: string;
   description: string;
   distance: number;
+  category?: string;
+  address?: string;
+  createdAt?: string;
 }
 
 interface HelpRequest {
@@ -46,6 +50,11 @@ interface HelpRequest {
   help_responses?: Array<{
     id: string;
     helper_id: string;
+    user_profiles?: {
+      name: string;
+      is_verified: boolean;
+      location?: string;
+    };
   }>;
 }
 
@@ -76,7 +85,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       
       try {
         // Fetch help requests with valid location data
-        const { data, error: requestError } = await supabase
+        const { data: requestsData, error: requestError } = await supabase
           .from('help_requests')
           .select(`
             id,
@@ -96,7 +105,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
             ),
             help_responses (
               id,
-              helper_id
+              helper_id,
+              user_profiles!help_responses_helper_id_fkey (
+                name,
+                is_verified,
+                location
+              )
             )
           `)
           .in('status', ['pending', 'in_progress'])
@@ -108,81 +122,72 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
           throw requestError;
         }
 
-        // Fetch helper profiles (users who have offered help)
-        const { data: helperData, error: helperError } = await supabase
-          .from('help_responses')
-          .select(`
-            id,
-            helper_id,
-            status,
-            user_profiles!help_responses_helper_id_fkey (
-              id,
-              name,
-              location,
-              is_verified
-            )
-          `)
-          .eq('status', 'pending')
-          .limit(20);
-
-        if (helperError) {
-          console.warn('Error fetching helpers:', helperError);
-          // Continue with request data even if helper data fails
+        if (!requestsData || requestsData.length === 0) {
+          console.log('No help requests found with valid coordinates');
+          setLocations([]);
+          setIsLoading(false);
+          return;
         }
+
+        console.log('Fetched help requests:', requestsData);
 
         // Process help requests into map locations
-        const requestLocations: MapLocation[] = (data || [])
-          .filter(req => req.location_lat && req.location_lng)
-          .map(req => {
+        const mapLocations: MapLocation[] = [];
+        
+        // Add request locations
+        requestsData.forEach(request => {
+          if (request.location_lat && request.location_lng) {
             // Calculate a rough distance (would be replaced with actual distance calculation)
-            const distance = calculateRandomDistance();
+            const distance = calculateDistance(request.location_lat, request.location_lng);
             
-            return {
-              id: req.id,
-              position: [req.location_lat!, req.location_lng!] as LatLngExpression,
+            mapLocations.push({
+              id: `request-${request.id}`,
+              position: [request.location_lat, request.location_lng] as LatLngExpression,
               type: 'request',
-              urgency: req.urgency,
-              title: req.title,
-              description: req.description,
-              distance
-            };
-          });
-
-        // Process helpers into map locations
-        const helperLocations: MapLocation[] = [];
-        if (helperData) {
-          // Group helpers by user to avoid duplicates
-          const uniqueHelpers = new Map();
-          
-          helperData.forEach(response => {
-            if (response.user_profiles && !uniqueHelpers.has(response.helper_id)) {
-              uniqueHelpers.set(response.helper_id, response);
-            }
-          });
-          
-          // Convert to locations
-          uniqueHelpers.forEach(helper => {
-            // Skip helpers without location info
-            if (!helper.user_profiles.location) return;
-            
-            // For demo purposes, generate random coordinates near major cities
-            // In a real app, you'd use geocoding to get coordinates from the location string
-            const position = generateRandomPosition();
-            const distance = calculateRandomDistance();
-            
-            helperLocations.push({
-              id: `helper-${helper.helper_id}`,
-              position,
-              type: 'helper',
-              title: `Available Helper: ${helper.user_profiles.name}`,
-              description: `${helper.user_profiles.is_verified ? 'Verified' : 'Unverified'} helper available to assist`,
-              distance
+              urgency: request.urgency,
+              title: request.title,
+              description: request.description,
+              distance,
+              category: request.category,
+              address: request.location_address || undefined,
+              createdAt: request.created_at
             });
-          });
-        }
+          }
+        });
+        
+        // Add helper locations (from help responses)
+        const helpersAdded = new Set<string>();
+        
+        requestsData.forEach(request => {
+          if (request.help_responses) {
+            request.help_responses.forEach(response => {
+              if (response.user_profiles && !helpersAdded.has(response.helper_id)) {
+                // Only add each helper once
+                helpersAdded.add(response.helper_id);
+                
+                // Try to get helper location from their profile
+                if (response.user_profiles.location) {
+                  // For a real app, you'd use geocoding to get coordinates from the location string
+                  // Here we'll generate a position near the request for demo purposes
+                  const helperPosition = generateNearbyPosition(request.location_lat!, request.location_lng!);
+                  const distance = calculateDistance(helperPosition[0], helperPosition[1]);
+                  
+                  mapLocations.push({
+                    id: `helper-${response.helper_id}`,
+                    position: helperPosition,
+                    type: 'helper',
+                    title: `Helper: ${response.user_profiles.name}`,
+                    description: `${response.user_profiles.is_verified ? 'Verified' : 'Unverified'} helper available to assist`,
+                    distance,
+                    address: response.user_profiles.location
+                  });
+                }
+              }
+            });
+          }
+        });
 
-        // Combine both types of locations
-        setLocations([...requestLocations, ...helperLocations]);
+        setLocations(mapLocations);
       } catch (err: any) {
         console.error('Error fetching map data:', err);
         setError(err.message || 'Failed to load map data');
@@ -201,30 +206,50 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Generate a random position near a major Indian city
-  const generateRandomPosition = (): LatLngExpression => {
-    const majorCities = [
-      [19.0760, 72.8777], // Mumbai
-      [28.6139, 77.2090], // Delhi
-      [12.9716, 77.5946], // Bangalore
-      [13.0827, 80.2707], // Chennai
-      [22.5726, 88.3639], // Kolkata
-      [17.3850, 78.4867], // Hyderabad
-      [23.0225, 72.5714], // Ahmedabad
-      [26.9124, 75.7873]  // Jaipur
-    ];
+  // Generate a position near a given point (for helper locations)
+  const generateNearbyPosition = (lat: number, lng: number): LatLngExpression => {
+    // Add a small random offset (roughly within 1-3km)
+    const latOffset = (Math.random() - 0.5) * 0.03;
+    const lngOffset = (Math.random() - 0.5) * 0.03;
     
-    const randomCity = majorCities[Math.floor(Math.random() * majorCities.length)];
-    // Add small random offset to avoid exact overlaps
-    const lat = randomCity[0] + (Math.random() - 0.5) * 0.1;
-    const lng = randomCity[1] + (Math.random() - 0.5) * 0.1;
-    
-    return [lat, lng];
+    return [lat + latOffset, lng + lngOffset];
   };
 
-  // Calculate a random distance for demo purposes
-  const calculateRandomDistance = (): number => {
-    return Math.round((Math.random() * 5 + 0.1) * 10) / 10; // 0.1 to 5.0 km
+  // Calculate a distance based on coordinates
+  const calculateDistance = (lat: number, lng: number): number => {
+    // For demo purposes, calculate a realistic distance
+    // In a real app, you'd calculate distance from user's current location
+    const userLat = 19.0760; // Mumbai coordinates as example
+    const userLng = 72.8777;
+    
+    // Haversine formula for calculating distance
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat - userLat) * Math.PI / 180;
+    const dLng = (lng - userLng) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(userLat * Math.PI / 180) * Math.cos(lat * Math.PI / 180) *
+              Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const distance = R * c;
+    
+    // Round to 1 decimal place
+    return Math.round(distance * 10) / 10;
+  };
+
+  // Format time ago
+  const formatTimeAgo = (dateString: string): string => {
+    const now = new Date();
+    const date = new Date(dateString);
+    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes} min ago`;
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
   };
 
   // Disable page scrolling when map is hovered
@@ -279,9 +304,21 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
   };
 
+  const getCategoryBadge = (category?: string) => {
+    switch (category) {
+      case 'emergency': return 'bg-red-100 text-red-800';
+      case 'medical': return 'bg-blue-100 text-blue-800';
+      case 'disaster': return 'bg-orange-100 text-orange-800';
+      case 'community': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   const filteredLocations = locations.filter(location =>
     location.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    location.description.toLowerCase().includes(searchQuery.toLowerCase())
+    location.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    location.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    location.category?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -298,13 +335,16 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {showSearch && (
         <div className="absolute top-4 left-4 right-4 z-[1000]">
           <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-3">
-            <input
-              type="text"
-              placeholder="Search locations across India..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-            />
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search locations, categories, or descriptions..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
           </div>
         </div>
       )}
@@ -398,8 +438,35 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     <p className="text-sm text-gray-600 mb-3">
                       {location.description}
                     </p>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className={`px-3 py-1 rounded-full font-medium ${
+                    <div className="space-y-2 text-sm">
+                      {location.address && (
+                        <div className="flex items-center space-x-2">
+                          <MapPin className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-700">{location.address}</span>
+                        </div>
+                      )}
+                      {location.createdAt && (
+                        <div className="flex items-center space-x-2">
+                          <Clock className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-700">{formatTimeAgo(location.createdAt)}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between mt-3">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        location.type === 'helper' 
+                          ? 'bg-green-100 text-green-800'
+                          : location.category
+                          ? getCategoryBadge(location.category)
+                          : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        {location.type === 'helper' 
+                          ? 'Helper Available' 
+                          : location.category 
+                            ? location.category.charAt(0).toUpperCase() + location.category.slice(1) 
+                            : 'Unknown'}
+                      </span>
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                         location.type === 'helper' 
                           ? 'bg-green-100 text-green-800'
                           : location.urgency === 'critical'
@@ -410,16 +477,18 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                           ? 'bg-yellow-100 text-yellow-800'
                           : 'bg-gray-100 text-gray-800'
                       }`}>
-                        {location.type === 'helper' ? 'Helper Available' : location.urgency}
-                      </span>
-                      <span className="text-gray-500 font-medium">
-                        {location.distance} km away
+                        {location.type === 'helper' ? 'Available' : location.urgency}
                       </span>
                     </div>
                     <div className="mt-3 pt-3 border-t border-gray-200">
-                      <button className="w-full bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-lg font-medium transition-colors">
-                        {location.type === 'helper' ? 'Contact Helper' : 'Offer Help'}
-                      </button>
+                      <div className="flex justify-between items-center">
+                        <span className="text-orange-600 font-medium">
+                          {location.distance} km away
+                        </span>
+                        <button className="bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-lg text-sm font-medium transition-colors">
+                          {location.type === 'helper' ? 'Contact Helper' : 'Offer Help'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </Popup>
