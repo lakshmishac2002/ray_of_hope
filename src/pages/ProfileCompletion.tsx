@@ -20,6 +20,7 @@ import { useLocation } from '../contexts/LocationContext';
 import Header from '../components/Header';
 import AnimatedText from '../components/AnimatedText';
 import BackgroundElements from '../components/BackgroundElements';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 interface ProfileData {
   name: string;
@@ -35,19 +36,21 @@ interface ProfileData {
 }
 
 const ProfileCompletion: React.FC = () => {
-  const { user, profile, updateProfile } = useAuth();
+  const { user, profile, updateProfile, isLoading: authLoading } = useAuth();
   const { location, requestLocation, isLoading: locationLoading } = useLocation();
   const navigate = useNavigate();
   
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPageLoading, setIsPageLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [profileData, setProfileData] = useState<ProfileData>({
-    name: profile?.name || '',
-    phone: profile?.phone || '',
-    bio: profile?.bio || '',
-    location: profile?.location || '',
-    emergency_contact: profile?.emergency_contact || '',
-    role: profile?.role || 'both',
+    name: '',
+    phone: '',
+    bio: '',
+    location: '',
+    emergency_contact: '',
+    role: 'both',
     interests: [],
     availability: 'flexible',
     skills: [],
@@ -56,18 +59,42 @@ const ProfileCompletion: React.FC = () => {
 
   const totalSteps = 5;
 
+  // Initialize profile data when user and profile are loaded
   useEffect(() => {
-    if (!user) {
-      navigate('/auth');
-      return;
+    if (!authLoading && user) {
+      setProfileData({
+        name: profile?.name || '',
+        phone: profile?.phone || '',
+        bio: profile?.bio || '',
+        location: profile?.location || '',
+        emergency_contact: profile?.emergency_contact || '',
+        role: profile?.role || 'both',
+        interests: [],
+        availability: 'flexible',
+        skills: [],
+        profilePicture: null
+      });
+      setIsPageLoading(false);
     }
+  }, [user, profile, authLoading]);
 
-    // If profile is already complete, redirect to dashboard
-    if (profile && profile.name && profile.location && profile.phone) {
-      navigate('/dashboard');
+  // Handle authentication and navigation
+  useEffect(() => {
+    if (!authLoading) {
+      if (!user) {
+        navigate('/auth');
+        return;
+      }
+
+      // Check if profile is already complete
+      if (profile && profile.name && profile.location && profile.phone && profile.emergency_contact) {
+        navigate('/dashboard');
+        return;
+      }
     }
-  }, [user, profile, navigate]);
+  }, [user, profile, authLoading, navigate]);
 
+  // Update location when detected
   useEffect(() => {
     if (location) {
       setProfileData(prev => ({
@@ -144,15 +171,26 @@ const ProfileCompletion: React.FC = () => {
   const handleSubmit = async () => {
     try {
       setIsSubmitting(true);
+      setError(null);
 
-      await updateProfile({
+      console.log('Updating profile with data:', {
         name: profileData.name,
         phone: profileData.phone,
         bio: profileData.bio,
         location: profileData.location,
         emergency_contact: profileData.emergency_contact,
-        // Note: interests, skills, availability would need to be added to the database schema
       });
+
+      // Update the profile in the database
+      await updateProfile({
+        name: profileData.name.trim(),
+        phone: profileData.phone.trim(),
+        bio: profileData.bio.trim(),
+        location: profileData.location.trim(),
+        emergency_contact: profileData.emergency_contact.trim(),
+      });
+
+      console.log('Profile updated successfully');
 
       // Show success message
       alert('✅ Profile completed successfully! Welcome to Ray of Hope community.');
@@ -161,7 +199,7 @@ const ProfileCompletion: React.FC = () => {
       navigate('/dashboard');
     } catch (error: any) {
       console.error('Error updating profile:', error);
-      alert('❌ Failed to update profile. Please try again.');
+      setError(error.message || 'Failed to update profile. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -207,12 +245,21 @@ const ProfileCompletion: React.FC = () => {
     }
   };
 
-  if (!user) {
+  // Show loading while authentication is being checked or page is initializing
+  if (authLoading || isPageLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+        <div className="text-center">
+          <LoadingSpinner size="lg" />
+          <p className="mt-4 text-gray-600">Loading your profile...</p>
+        </div>
       </div>
     );
+  }
+
+  // Don't render if user is not authenticated (will be redirected)
+  if (!user) {
+    return null;
   }
 
   return (
@@ -241,6 +288,18 @@ const ProfileCompletion: React.FC = () => {
               delay={0.2}
             />
           </motion.div>
+
+          {/* Error Message */}
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start space-x-2 text-red-700"
+            >
+              <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+              <span className="text-sm">{error}</span>
+            </motion.div>
+          )}
 
           {/* Progress Indicator */}
           <motion.div

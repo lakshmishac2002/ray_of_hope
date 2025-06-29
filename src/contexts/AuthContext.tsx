@@ -91,6 +91,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, []);
 
+  const checkProfileCompletion = (profileData: UserProfile | null) => {
+    if (!profileData) {
+      setNeedsProfileCompletion(true);
+      return;
+    }
+
+    // Check if essential profile fields are complete
+    const isIncomplete = !profileData.name || 
+                       !profileData.location || 
+                       !profileData.phone ||
+                       !profileData.emergency_contact;
+    
+    console.log('Profile completion check:', {
+      name: !!profileData.name,
+      location: !!profileData.location,
+      phone: !!profileData.phone,
+      emergency_contact: !!profileData.emergency_contact,
+      isIncomplete
+    });
+    
+    setNeedsProfileCompletion(isIncomplete);
+  };
+
   const loadUserProfile = async (userId: string) => {
     try {
       console.log('Loading user profile for:', userId);
@@ -106,26 +129,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfile(profileData);
       
       // Check if profile needs completion
-      if (profileData) {
-        const isIncomplete = !profileData.name || 
-                           !profileData.location || 
-                           !profileData.phone ||
-                           !profileData.emergency_contact;
-        setNeedsProfileCompletion(isIncomplete);
-      } else {
-        setNeedsProfileCompletion(true);
-      }
+      checkProfileCompletion(profileData);
     } catch (error) {
       console.error('Error loading user profile:', error);
       // Create a minimal profile if loading fails
-      setProfile({
+      const fallbackProfile = {
         id: userId,
         name: 'User',
-        role: 'both',
+        role: 'both' as const,
         is_verified: false,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
-      });
+      };
+      setProfile(fallbackProfile);
       setNeedsProfileCompletion(true);
     }
   };
@@ -311,7 +327,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (!user) throw new Error('No user logged in');
 
-      console.log('Updating profile for user:', user.id);
+      console.log('Updating profile for user:', user.id, 'with updates:', updates);
 
       // Add timeout to profile update
       const updatePromise = supabase
@@ -335,17 +351,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw error;
       }
       
-      console.log('Profile updated successfully');
+      console.log('Profile updated successfully:', data);
       setProfile(data);
       
       // Check if profile is now complete
-      if (data) {
-        const isIncomplete = !data.name || 
-                           !data.location || 
-                           !data.phone ||
-                           !data.emergency_contact;
-        setNeedsProfileCompletion(isIncomplete);
-      }
+      checkProfileCompletion(data);
       
       return data;
     } catch (error: any) {

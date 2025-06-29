@@ -28,8 +28,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
     // If user is logged in but needs to complete profile
     if (requireAuth && user && requireCompleteProfile && needsProfileCompletion) {
-      navigate('/complete-profile');
-      return;
+      // Don't redirect if already on profile completion page
+      if (window.location.pathname !== '/complete-profile') {
+        navigate('/complete-profile');
+        return;
+      }
     }
   }, [user, profile, isLoading, needsProfileCompletion, requireAuth, requireCompleteProfile, navigate]);
 
@@ -51,7 +54,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   // If profile completion is required but not complete, don't render children
-  if (requireAuth && user && requireCompleteProfile && needsProfileCompletion) {
+  // (except on the profile completion page itself)
+  if (requireAuth && user && requireCompleteProfile && needsProfileCompletion && window.location.pathname !== '/complete-profile') {
     return null;
   }
 
