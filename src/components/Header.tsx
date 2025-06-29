@@ -88,11 +88,11 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           transparent 
-            ? 'bg-gradient-to-r from-background-50/90 to-background-100/90 dark:from-gray-900/90 dark:to-gray-800/90 backdrop-blur-md' 
-            : 'bg-background-50/95 dark:bg-gray-900/95 backdrop-blur-md shadow-lg border-b border-background-200 dark:border-gray-700'
+            ? 'bg-gradient-to-r from-white/90 to-gray-50/90 dark:from-gray-900/95 dark:to-gray-800/95 backdrop-blur-md' 
+            : 'bg-white/95 dark:bg-gray-900/95 backdrop-blur-md shadow-lg border-b border-gray-200 dark:border-gray-700'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-transparent">
           <div className="flex justify-between items-center h-20">
             {/* Logo and Brand */}
             <Link to="/" className="flex items-center space-x-4 group">
@@ -289,7 +289,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 dark:text-gray-200 hover:bg-background-200 dark:hover:bg-gray-700"
+                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     <User className="h-5 w-5" />
                     <span className="font-medium">{profile?.name || user.email?.split('@')[0] || 'User'}</span>
@@ -358,7 +358,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.7, duration: 0.5 }}
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-2 rounded-lg transition-colors text-gray-600 dark:text-gray-300 hover:bg-background-200 dark:hover:bg-gray-700"
+                className="p-2 rounded-lg transition-colors text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 aria-label="Toggle menu"
               >
                 {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -374,7 +374,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.3 }}
-                className="md:hidden bg-background-50/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-background-200 dark:border-gray-700 py-4"
+                className="md:hidden bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-700 py-4"
               >
                 <nav className="flex flex-col space-y-4">
                   <Link 
@@ -417,7 +417,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   </button>
                   
                   {/* Mobile Emergency Numbers */}
-                  <div className="px-4 py-2 border-t border-background-200 dark:border-gray-700">
+                  <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700">
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Emergency Services</h3>
                     <div className="grid grid-cols-2 gap-2">
                       {emergencyNumbers.slice(0, 4).map((emergency, index) => (
@@ -436,7 +436,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   </div>
 
                   {user ? (
-                    <div className="px-4 py-2 border-t border-background-200 dark:border-gray-700">
+                    <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700">
                       <div className="flex flex-col space-y-2">
                         <Link
                           to="/profile"
