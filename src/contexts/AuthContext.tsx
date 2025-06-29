@@ -12,6 +12,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   guestAccess: () => void;
+  createTestUser: () => Promise<{ email: string; password: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -115,6 +116,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const createTestUser = async (): Promise<{ email: string; password: string }> => {
+    const timestamp = Date.now();
+    const testEmail = `test${timestamp}@example.com`;
+    const testPassword = 'password123';
+    
+    try {
+      console.log('Creating test user:', testEmail);
+      
+      // Create the auth user
+      const { data, error } = await supabase.auth.signUp({
+        email: testEmail,
+        password: testPassword
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      // Create the user profile
+      if (data.user) {
+        const profileData = {
+          id: data.user.id,
+          name: 'Test User',
+          role: 'both' as const,
+          is_verified: false,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        const { error: profileError } = await supabase
+          .from('user_profiles')
+          .insert(profileData);
+
+        if (profileError) {
+          console.error('Error creating test user profile:', profileError);
+        }
+      }
+
+      console.log('Test user created successfully:', testEmail);
+      return { email: testEmail, password: testPassword };
+    } catch (error: any) {
+      console.error('Error creating test user:', error);
+      throw new Error(`Failed to create test user: ${error.message}`);
+    }
+  };
+
   const signUp = async (email: string, password: string, userData: { name: string; phone?: string; role?: string }) => {
     try {
       setIsLoading(true);
@@ -210,8 +257,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await Promise.race([signinPromise, timeoutPromise]) as any;
 
       if (error) {
-        console.error('Signin error:', error);
-        throw error;
+        console.error('Signin error details:', {
+          message: error.message,
+          status: error.status,
+          code: error.code,
+          email: email
+        });
+        
+        // Enhanced error handling with more specific messages
+        let errorMessage = 'Failed to sign in';
+        
+        if (error.message?.includes('Invalid login credentials') || 
+            error.message?.includes('invalid_credentials') ||
+            error.code === 'invalid_credentials') {
+          errorMessage = `No account found with email "${email}" or the password is incorrect. Please check your credentials or create a new account.`;
+        } else if (error.message?.includes('Email not confirmed')) {
+          errorMessage = 'Please check your email and click the confirmation link before signing in.';
+        } else if (error.message?.includes('Too many requests')) {
+          errorMessage = 'Too many login attempts. Please wait a moment and try again.';
+        } else if (error.message?.includes('timeout')) {
+          errorMessage = 'Sign in is taking too long. Please check your internet connection and try again.';
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        throw new Error(errorMessage);
       }
 
       console.log('Signin successful:', data.user?.id);
@@ -226,22 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error: any) {
       console.error('Signin error:', error);
-      
-      // Provide more specific error messages
-      let errorMessage = 'Failed to sign in';
-      if (error.message?.includes('timeout')) {
-        errorMessage = 'Sign in is taking too long. Please check your internet connection and try again.';
-      } else if (error.message?.includes('Invalid login credentials')) {
-        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
-      } else if (error.message?.includes('Email not confirmed')) {
-        errorMessage = 'Please check your email and click the confirmation link before signing in.';
-      } else if (error.message?.includes('Too many requests')) {
-        errorMessage = 'Too many login attempts. Please wait a moment and try again.';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
-      throw new Error(errorMessage);
+      throw error; // Re-throw the error with the enhanced message
     } finally {
       setIsLoading(false);
     }
@@ -353,7 +408,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signIn,
     signOut,
     updateProfile,
-    guestAccess
+    guestAccess,
+    createTestUser
   };
 
   return (

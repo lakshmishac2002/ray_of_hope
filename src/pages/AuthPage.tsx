@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Shield, RefreshCw, UserPlus } from 'lucide-react';
+import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Shield, RefreshCw, UserPlus, TestTube, Copy, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -28,8 +28,11 @@ const AuthPage: React.FC = () => {
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [userAlreadyExists, setUserAlreadyExists] = useState(false);
   const [showCredentialsHelp, setShowCredentialsHelp] = useState(false);
+  const [testCredentials, setTestCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [isCreatingTestUser, setIsCreatingTestUser] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   
-  const { signIn, signUp, guestAccess, isLoading } = useAuth();
+  const { signIn, signUp, guestAccess, isLoading, createTestUser } = useAuth();
   const navigate = useNavigate();
 
   const validateForm = () => {
@@ -57,6 +60,41 @@ const AuthPage: React.FC = () => {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleCreateTestUser = async () => {
+    try {
+      setIsCreatingTestUser(true);
+      setErrors({});
+      
+      console.log('Creating test user...');
+      const credentials = await createTestUser();
+      setTestCredentials(credentials);
+      
+      // Auto-fill the form with test credentials
+      setFormData({
+        ...formData,
+        email: credentials.email,
+        password: credentials.password
+      });
+      
+      console.log('Test user created successfully');
+    } catch (error: any) {
+      console.error('Error creating test user:', error);
+      setErrors({ general: error.message || 'Failed to create test user' });
+    } finally {
+      setIsCreatingTestUser(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+    }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
@@ -131,8 +169,8 @@ const AuthPage: React.FC = () => {
       
       if (error.message?.includes('Invalid login credentials') || 
           error.message?.includes('Invalid email or password') ||
-          error.message?.includes('invalid_credentials')) {
-        errorMessage = "The email and password combination you entered doesn't match our records.";
+          error.message?.includes('invalid_credentials') ||
+          error.message?.includes('No account found')) {
         showHelp = true;
         setShowCredentialsHelp(true);
       } else if (error.message?.includes('Email not confirmed')) {
@@ -199,11 +237,19 @@ const AuthPage: React.FC = () => {
 
   // Quick test login for development
   const handleQuickLogin = () => {
-    setFormData({
-      ...formData,
-      email: 'test@example.com',
-      password: 'password123'
-    });
+    if (testCredentials) {
+      setFormData({
+        ...formData,
+        email: testCredentials.email,
+        password: testCredentials.password
+      });
+    } else {
+      setFormData({
+        ...formData,
+        email: 'test@example.com',
+        password: 'password123'
+      });
+    }
   };
 
   const resetForm = () => {
@@ -220,6 +266,7 @@ const AuthPage: React.FC = () => {
     setResetEmailSent(false);
     setUserAlreadyExists(false);
     setShowCredentialsHelp(false);
+    setTestCredentials(null);
   };
 
   const switchToSignIn = () => {
@@ -332,6 +379,7 @@ const AuthPage: React.FC = () => {
                     <p>• Double-check your email address for typos</p>
                     <p>• Make sure you're using the correct password</p>
                     <p>• Try using the "Forgot Password" option below</p>
+                    <p>• Or create a test account for development</p>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <motion.button
@@ -355,7 +403,64 @@ const AuthPage: React.FC = () => {
                       <UserPlus className="h-3 w-3" />
                       <span>Create Account</span>
                     </motion.button>
+                    {process.env.NODE_ENV === 'development' && (
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={handleCreateTestUser}
+                        disabled={isCreatingTestUser}
+                        className="text-xs bg-purple-500 text-white px-3 py-1 rounded hover:bg-purple-600 transition-colors flex items-center space-x-1 disabled:opacity-50"
+                      >
+                        {isCreatingTestUser ? (
+                          <LoadingSpinner size="xs" color="white" />
+                        ) : (
+                          <TestTube className="h-3 w-3" />
+                        )}
+                        <span>Create Test User</span>
+                      </motion.button>
+                    )}
                   </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Test Credentials Display */}
+          {testCredentials && process.env.NODE_ENV === 'development' && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg"
+            >
+              <div className="flex items-start space-x-3">
+                <TestTube className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="flex-1">
+                  <h4 className="text-sm font-medium text-green-900 mb-2">Test User Created!</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between bg-white/50 p-2 rounded">
+                      <span className="text-green-700">Email: {testCredentials.email}</span>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => copyToClipboard(testCredentials.email, 'email')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        {copiedField === 'email' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      </motion.button>
+                    </div>
+                    <div className="flex items-center justify-between bg-white/50 p-2 rounded">
+                      <span className="text-green-700">Password: {testCredentials.password}</span>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => copyToClipboard(testCredentials.password, 'password')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        {copiedField === 'password' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      </motion.button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-green-600 mt-2">Credentials have been auto-filled in the form below.</p>
                 </div>
               </div>
             </motion.div>
@@ -376,20 +481,40 @@ const AuthPage: React.FC = () => {
           )}
 
           {/* Quick Test Login for Development */}
-          {process.env.NODE_ENV === 'development' && isLogin && !showForgotPassword && (
+          {process.env.NODE_ENV === 'development' && isLogin && !showForgotPassword && !testCredentials && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg"
+              className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg"
             >
-              <p className="text-sm text-blue-700 mb-2">Development Mode - Quick Login:</p>
-              <button
-                type="button"
-                onClick={handleQuickLogin}
-                className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
-              >
-                Fill Test Credentials
-              </button>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-purple-700 mb-1">Development Mode</p>
+                  <p className="text-xs text-purple-600">Create a test user or use existing credentials</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleQuickLogin}
+                    className="text-xs bg-purple-500 text-white px-3 py-1 rounded hover:bg-purple-600 transition-colors"
+                  >
+                    Fill Test Credentials
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateTestUser}
+                    disabled={isCreatingTestUser}
+                    className="text-xs bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors flex items-center space-x-1 disabled:opacity-50"
+                  >
+                    {isCreatingTestUser ? (
+                      <LoadingSpinner size="xs" color="white" />
+                    ) : (
+                      <TestTube className="h-3 w-3" />
+                    )}
+                    <span>Create Test User</span>
+                  </button>
+                </div>
+              </div>
             </motion.div>
           )}
 
