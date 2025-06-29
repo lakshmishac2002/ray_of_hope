@@ -120,17 +120,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       console.log('Starting signup process for:', email);
       
-      // Add timeout to signup
+      // First, create the auth user without additional metadata to avoid trigger issues
       const signupPromise = supabase.auth.signUp({
         email,
-        password,
-        options: {
-          data: {
-            name: userData.name,
-            phone: userData.phone || '',
-            role: userData.role || 'both'
-          }
-        }
+        password
       });
       
       const timeoutPromise = new Promise((_, reject) => 
@@ -143,17 +136,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw error;
       }
 
-      console.log('Signup successful:', data.user?.id);
+      console.log('Auth signup successful:', data.user?.id);
 
-      // Update state immediately
-      if (data.user && data.session) {
-        setUser(data.user);
-        setSession(data.session);
-        
-        // Load profile in background
-        setTimeout(async () => {
-          await loadUserProfile(data.user!.id);
-        }, 500);
+      // If user was created successfully, explicitly create the user profile
+      if (data.user) {
+        try {
+          console.log('Creating user profile for:', data.user.id);
+          
+          const profileData = {
+            id: data.user.id,
+            name: userData.name,
+            phone: userData.phone || null,
+            role: (userData.role as 'helper' | 'requester' | 'both') || 'both',
+            is_verified: false,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          };
+
+          const { data: profileResult, error: profileError } = await supabase
+            .from('user_profiles')
+            .insert(profileData)
+            .select()
+            .single();
+
+          if (profileError) {
+            console.error('Error creating user profile:', profileError);
+            // If profile creation fails, we should clean up the auth user
+            // But for now, we'll continue and let the user try to complete their profile later
+            console.warn('Profile creation failed, user may need to complete profile setup');
+          } else {
+            console.log('User profile created successfully:', profileResult);
+            setProfile(profileResult);
+          }
+        } catch (profileError) {
+          console.error('Error in profile creation process:', profileError);
+          // Continue with signup even if profile creation fails
+        }
+
+        // Update state with the new user and session
+        if (data.session) {
+          setUser(data.user);
+          setSession(data.session);
+        }
       }
     } catch (error: any) {
       // Check if this is a user already exists error and log appropriately
