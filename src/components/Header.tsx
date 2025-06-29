@@ -21,7 +21,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const [isRequestsFeedOpen, setIsRequestsFeedOpen] = React.useState(false);
   const [donationAmount, setDonationAmount] = React.useState('');
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, needsProfileCompletion } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -94,7 +94,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            {/* Logo and Brand */}
+            {/* Logo and Brand - Enhanced with better spacing */}
             <Link to="/" className="flex items-center space-x-4 group">
               <motion.div
                 whileHover={{ scale: 1.1 }}
@@ -108,7 +108,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2, duration: 0.6 }}
-                  className="text-2xl font-bold bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-700 bg-clip-text text-transparent dark:from-yellow-400 dark:via-orange-400 dark:to-yellow-500"
+                  className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-700 bg-clip-text text-transparent dark:from-yellow-400 dark:via-orange-400 dark:to-yellow-500"
                   style={{
                     textShadow: '0 2px 4px rgba(0,0,0,0.1)',
                     filter: 'drop-shadow(0 1px 2px rgba(251, 191, 36, 0.3))'
@@ -120,7 +120,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.6 }}
-                  className="text-sm text-gray-600 dark:text-gray-300 font-medium"
+                  className="text-sm md:text-base text-gray-600 dark:text-gray-300 font-medium leading-tight"
                 >
                   <motion.span
                     animate={{ 
@@ -132,7 +132,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                       ease: "easeInOut"
                     }}
                   >
-                    Community Support Network
+                    India's Community Support Network
                   </motion.span>
                 </motion.p>
               </div>
@@ -293,6 +293,9 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   >
                     <User className="h-5 w-5" />
                     <span className="font-medium">{profile?.name || user.email?.split('@')[0] || 'User'}</span>
+                    {needsProfileCompletion && (
+                      <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                    )}
                     <ChevronDown className={`h-4 w-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                   </motion.button>
 
@@ -305,6 +308,17 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                         transition={{ duration: 0.2 }}
                         className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 py-2 z-50"
                       >
+                        {needsProfileCompletion && (
+                          <Link
+                            to="/complete-profile"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="w-full px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center space-x-2 text-orange-600 dark:text-orange-400 border-b border-gray-100 dark:border-gray-700"
+                          >
+                            <User className="h-4 w-4" />
+                            <span>Complete Profile</span>
+                            <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse ml-auto"></div>
+                          </Link>
+                        )}
                         <Link
                           to="/profile"
                           onClick={() => setIsUserMenuOpen(false)}
@@ -342,7 +356,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 >
                   <Link
                     to="/auth"
-                    className="bg-gradient-to-r from-success-500 to-success-600 hover:from-success-600 hover:to-success-700 dark:from-success-600 dark:to-success-700 dark:hover:from-success-700 dark:hover:to-success-800 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105"
+                    className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 dark:from-orange-600 dark:to-orange-700 dark:hover:from-orange-700 dark:hover:to-orange-800 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105"
                   >
                     Sign In
                   </Link>
@@ -438,6 +452,17 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   {user ? (
                     <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700">
                       <div className="flex flex-col space-y-2">
+                        {needsProfileCompletion && (
+                          <Link
+                            to="/complete-profile"
+                            onClick={() => setIsMenuOpen(false)}
+                            className="flex items-center space-x-2 text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition-colors"
+                          >
+                            <User className="h-5 w-5" />
+                            <span>Complete Profile</span>
+                            <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                          </Link>
+                        )}
                         <Link
                           to="/profile"
                           onClick={() => setIsMenuOpen(false)}
@@ -471,7 +496,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   ) : (
                     <Link
                       to="/auth"
-                      className="bg-gradient-to-r from-success-500 to-success-600 dark:from-success-600 dark:to-success-700 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center"
+                      className="bg-gradient-to-r from-orange-500 to-orange-600 dark:from-orange-600 dark:to-orange-700 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       Sign In

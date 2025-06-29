@@ -7,6 +7,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   session: Session | null;
   isLoading: boolean;
+  needsProfileCompletion: boolean;
   signUp: (email: string, password: string, userData: { name: string; phone?: string; role?: string }) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -29,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
 
   useEffect(() => {
     // Get initial session with timeout
@@ -79,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           loadUserProfile(session.user.id).catch(console.error);
         } else {
           setProfile(null);
+          setNeedsProfileCompletion(false);
         }
         
         setIsLoading(false);
@@ -101,6 +104,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const profileData = await Promise.race([profilePromise, timeoutPromise]) as UserProfile;
       console.log('Profile loaded:', profileData?.name);
       setProfile(profileData);
+      
+      // Check if profile needs completion
+      if (profileData) {
+        const isIncomplete = !profileData.name || 
+                           !profileData.location || 
+                           !profileData.phone ||
+                           !profileData.emergency_contact;
+        setNeedsProfileCompletion(isIncomplete);
+      } else {
+        setNeedsProfileCompletion(true);
+      }
     } catch (error) {
       console.error('Error loading user profile:', error);
       // Create a minimal profile if loading fails
@@ -112,6 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       });
+      setNeedsProfileCompletion(true);
     }
   };
 
@@ -167,10 +182,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else {
             console.log('User profile created successfully:', profileResult);
             setProfile(profileResult);
+            // New users always need to complete their profile
+            setNeedsProfileCompletion(true);
           }
         } catch (profileError) {
           console.error('Error in profile creation process:', profileError);
           // Continue with signup even if profile creation fails
+          setNeedsProfileCompletion(true);
         }
 
         // Update state with the new user and session
@@ -263,6 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setProfile(null);
       setSession(null);
+      setNeedsProfileCompletion(false);
       
       // Make API call in background with timeout
       const signOutPromise = supabase.auth.signOut();
@@ -284,6 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setProfile(null);
       setSession(null);
+      setNeedsProfileCompletion(false);
     }
   };
 
@@ -317,6 +337,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       console.log('Profile updated successfully');
       setProfile(data);
+      
+      // Check if profile is now complete
+      if (data) {
+        const isIncomplete = !data.name || 
+                           !data.location || 
+                           !data.phone ||
+                           !data.emergency_contact;
+        setNeedsProfileCompletion(isIncomplete);
+      }
+      
       return data;
     } catch (error: any) {
       console.error('Profile update error:', error);
@@ -348,6 +378,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setUser(guestUser);
     setProfile(guestProfile);
+    setNeedsProfileCompletion(false); // Guests don't need to complete profile
     setIsLoading(false);
     console.log('Guest access created');
   };
@@ -357,6 +388,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile,
     session,
     isLoading,
+    needsProfileCompletion,
     signUp,
     signIn,
     signOut,

@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
+import ProfileCompletion from './pages/ProfileCompletion';
 import HelpRequestForm from './pages/HelpRequestForm';
 import Dashboard from './pages/Dashboard';
 import CategoryPage from './pages/CategoryPage';
@@ -11,6 +12,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -31,14 +33,25 @@ function App() {
                       <AuthPage />
                     </ErrorBoundary>
                   } />
+                  <Route path="/complete-profile" element={
+                    <ErrorBoundary>
+                      <ProtectedRoute requireAuth={true}>
+                        <ProfileCompletion />
+                      </ProtectedRoute>
+                    </ErrorBoundary>
+                  } />
                   <Route path="/request-help" element={
                     <ErrorBoundary>
-                      <HelpRequestForm />
+                      <ProtectedRoute requireAuth={true}>
+                        <HelpRequestForm />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/dashboard" element={
                     <ErrorBoundary>
-                      <Dashboard />
+                      <ProtectedRoute requireAuth={true}>
+                        <Dashboard />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/category/:category" element={
@@ -48,7 +61,9 @@ function App() {
                   } />
                   <Route path="/profile" element={
                     <ErrorBoundary>
-                      <UserProfile />
+                      <ProtectedRoute requireAuth={true}>
+                        <UserProfile />
+                      </ProtectedRoute>
                     </ErrorBoundary>
                   } />
                   <Route path="/test" element={
