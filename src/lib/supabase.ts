@@ -135,7 +135,21 @@ export const getUserProfile = async (userId: string) => {
   try {
     const { data, error } = await supabase
       .from('user_profiles')
-      .select('*')
+      .select(`
+        id,
+        name,
+        phone,
+        bio,
+        location,
+        emergency_contact,
+        role,
+        is_verified,
+        verification_data,
+        ai_verification_score,
+        profile_picture_url,
+        created_at,
+        updated_at
+      `)
       .eq('id', userId)
       .maybeSingle();
     
