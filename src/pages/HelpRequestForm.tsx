@@ -224,9 +224,9 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        // Send coordinates as strings to avoid database round function issues
-        location_lat: formData.location?.latitude ? formData.location.latitude.toFixed(7) : null,
-        location_lng: formData.location?.longitude ? formData.location.longitude.toFixed(7) : null,
+        // Send coordinates as numbers directly - PostgreSQL will handle the precision
+        location_lat: formData.location?.latitude || null,
+        location_lng: formData.location?.longitude || null,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
