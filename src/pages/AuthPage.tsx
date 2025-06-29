@@ -235,20 +235,40 @@ const AuthPage: React.FC = () => {
     setErrors({ general: 'Social login will be implemented soon.' });
   };
 
-  // Quick test login for development
-  const handleQuickLogin = () => {
-    if (testCredentials) {
-      setFormData({
-        ...formData,
-        email: testCredentials.email,
-        password: testCredentials.password
-      });
-    } else {
-      setFormData({
-        ...formData,
-        email: 'test@example.com',
-        password: 'password123'
-      });
+  // Quick test login for development - modified to create test user if needed
+  const handleQuickLogin = async () => {
+    try {
+      // If we don't have test credentials, create a test user first
+      if (!testCredentials) {
+        setIsCreatingTestUser(true);
+        setErrors({});
+        
+        console.log('No test credentials available, creating test user...');
+        const credentials = await createTestUser();
+        setTestCredentials(credentials);
+        
+        // Auto-fill the form with the new test credentials
+        setFormData({
+          ...formData,
+          email: credentials.email,
+          password: credentials.password
+        });
+        
+        console.log('Test user created and credentials filled');
+      } else {
+        // Use existing test credentials
+        setFormData({
+          ...formData,
+          email: testCredentials.email,
+          password: testCredentials.password
+        });
+        console.log('Using existing test credentials');
+      }
+    } catch (error: any) {
+      console.error('Error in handleQuickLogin:', error);
+      setErrors({ general: error.message || 'Failed to set up test credentials' });
+    } finally {
+      setIsCreatingTestUser(false);
     }
   };
 
@@ -496,9 +516,15 @@ const AuthPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleQuickLogin}
-                    className="text-xs bg-purple-500 text-white px-3 py-1 rounded hover:bg-purple-600 transition-colors"
+                    disabled={isCreatingTestUser}
+                    className="text-xs bg-purple-500 text-white px-3 py-1 rounded hover:bg-purple-600 transition-colors flex items-center space-x-1 disabled:opacity-50"
                   >
-                    Fill Test Credentials
+                    {isCreatingTestUser ? (
+                      <LoadingSpinner size="xs" color="white" />
+                    ) : (
+                      <TestTube className="h-3 w-3" />
+                    )}
+                    <span>Fill Test Credentials</span>
                   </button>
                   <button
                     type="button"
