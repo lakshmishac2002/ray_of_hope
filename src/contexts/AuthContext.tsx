@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, UserProfile, getUserProfile } from '../lib/supabase';
+import { supabase, UserProfile, getUserProfile, updateUserProfile } from '../lib/supabase';
 
 interface AuthContextType {
   user: User | null;
@@ -330,34 +330,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('Updating profile for user:', user.id, 'with updates:', updates);
 
       // Add timeout to profile update
-      const updatePromise = supabase
-        .from('user_profiles')
-        .update({
-          ...updates,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id)
-        .select()
-        .single();
+      const updatePromise = updateUserProfile(user.id, updates);
       
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Profile update timeout')), 5000)
+        setTimeout(() => reject(new Error('Profile update timeout')), 10000)
       );
       
-      const { data, error } = await Promise.race([updatePromise, timeoutPromise]) as any;
-
-      if (error) {
-        console.error('Profile update error:', error);
-        throw error;
-      }
+      const updatedProfile = await Promise.race([updatePromise, timeoutPromise]) as UserProfile;
       
-      console.log('Profile updated successfully:', data);
-      setProfile(data);
+      console.log('Profile updated successfully:', updatedProfile);
+      setProfile(updatedProfile);
       
       // Check if profile is now complete
-      checkProfileCompletion(data);
+      checkProfileCompletion(updatedProfile);
       
-      return data;
+      return updatedProfile;
     } catch (error: any) {
       console.error('Profile update error:', error);
       throw new Error(error.message || 'Failed to update profile');

@@ -534,3 +534,42 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
     throw error;
   }
 };
+
+// Profile picture upload function
+export const uploadProfilePicture = async (userId: string, file: File) => {
+  try {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${userId}-${Date.now()}.${fileExt}`;
+    const filePath = `profile-pictures/${fileName}`;
+    
+    // Upload the file to Supabase Storage
+    const { error: uploadError } = await supabase.storage
+      .from('user-uploads')
+      .upload(filePath, file);
+      
+    if (uploadError) throw uploadError;
+    
+    // Get the public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from('user-uploads')
+      .getPublicUrl(filePath);
+      
+    // Update the user profile with the new picture URL
+    const { data, error: updateError } = await supabase
+      .from('user_profiles')
+      .update({ 
+        profile_picture_url: publicUrl,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', userId)
+      .select()
+      .single();
+      
+    if (updateError) throw updateError;
+    
+    return { publicUrl, profile: data };
+  } catch (error) {
+    console.error('Error uploading profile picture:', error);
+    throw error;
+  }
+};

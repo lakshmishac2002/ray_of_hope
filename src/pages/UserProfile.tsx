@@ -28,6 +28,7 @@ import ViewportAnimation from '../components/ViewportAnimation';
 import StatusBadge from '../components/StatusBadge';
 import BackgroundElements from '../components/BackgroundElements';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { supabase } from '../lib/supabase';
 
 interface UserActivity {
   id: string;
@@ -158,14 +159,45 @@ const UserProfile: React.FC = () => {
     try {
       setIsSaving(true);
       
-      // Update profile in database
-      await updateProfile({
+      // Prepare profile updates
+      const updates: any = {
         name: profileData.name,
         phone: profileData.phone,
         bio: profileData.bio,
         location: profileData.location,
         emergency_contact: profileData.emergency_contact
-      });
+      };
+      
+      // Handle profile picture upload if there's a new one
+      if (profileData.profilePicture) {
+        const file = profileData.profilePicture;
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
+        const filePath = `profile-pictures/${fileName}`;
+        
+        // Upload the file to Supabase Storage
+        const { error: uploadError } = await supabase.storage
+          .from('user-uploads')
+          .upload(filePath, file);
+          
+        if (uploadError) {
+          throw new Error(`Error uploading profile picture: ${uploadError.message}`);
+        }
+        
+        // Get the public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('user-uploads')
+          .getPublicUrl(filePath);
+          
+        // Add the profile picture URL to the updates
+        updates.profile_picture_url = publicUrl;
+        
+        // Update local state
+        setProfileImageUrl(publicUrl);
+      }
+      
+      // Update profile in database
+      await updateProfile(updates);
       
       setIsEditing(false);
     } catch (error: any) {
