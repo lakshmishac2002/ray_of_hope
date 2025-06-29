@@ -549,7 +549,7 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
   }
 };
 
-// Enhanced profile picture upload function with better error handling and bucket creation
+// Simplified profile picture upload function - assumes 'user-uploads' bucket already exists
 export const uploadProfilePicture = async (userId: string, file: File) => {
   try {
     // Validate file
@@ -565,34 +565,7 @@ export const uploadProfilePicture = async (userId: string, file: File) => {
     const fileName = `${userId}-${Date.now()}.${fileExt}`;
     const filePath = `profile-pictures/${fileName}`;
     
-    // Check if bucket exists and create it if it doesn't
-    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets();
-    if (bucketsError) {
-      console.error('Error checking buckets:', bucketsError);
-      throw new Error('Storage service is not available. Please try again later.');
-    }
-
-    let userUploadsBucket = buckets.find(bucket => bucket.name === 'user-uploads');
-    
-    // If bucket doesn't exist, try to create it
-    if (!userUploadsBucket) {
-      console.log('Creating user-uploads bucket...');
-      const { data: newBucket, error: createError } = await supabase.storage.createBucket('user-uploads', {
-        public: true,
-        fileSizeLimit: 5242880, // 5MB
-        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-      });
-      
-      if (createError) {
-        console.error('Error creating bucket:', createError);
-        throw new Error('Unable to create storage bucket. Please contact support or try again later.');
-      }
-      
-      userUploadsBucket = newBucket;
-      console.log('Successfully created user-uploads bucket');
-    }
-    
-    // Upload the file to Supabase Storage
+    // Upload the file to Supabase Storage (assumes 'user-uploads' bucket exists)
     const { error: uploadError } = await supabase.storage
       .from('user-uploads')
       .upload(filePath, file, {
@@ -603,9 +576,13 @@ export const uploadProfilePicture = async (userId: string, file: File) => {
     if (uploadError) {
       console.error('Upload error:', uploadError);
       
-      // If it's a bucket not found error, provide a more helpful message
+      // Provide helpful error messages based on the error type
       if (uploadError.message.includes('Bucket not found')) {
-        throw new Error('Storage bucket is not properly configured. Please contact support.');
+        throw new Error('Storage bucket is not configured. Please contact support.');
+      }
+      
+      if (uploadError.message.includes('already exists')) {
+        throw new Error('A file with this name already exists. Please try again.');
       }
       
       throw new Error(`Failed to upload image: ${uploadError.message}`);
