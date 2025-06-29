@@ -233,6 +233,13 @@ const HelpRequestForm: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      // Round coordinates to 6 decimal places to ensure consistent precision
+      // This prevents database function signature issues with the round() function
+      const roundedLatitude = formData.location?.latitude ? 
+        Math.round(formData.location.latitude * 1000000) / 1000000 : null;
+      const roundedLongitude = formData.location?.longitude ? 
+        Math.round(formData.location.longitude * 1000000) / 1000000 : null;
+
       // Prepare the help request data for database
       const helpRequestData = {
         user_id: user.id,
@@ -241,9 +248,9 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        // Send coordinates as numbers directly - PostgreSQL will handle the precision
-        location_lat: formData.location?.latitude || null,
-        location_lng: formData.location?.longitude || null,
+        // Use rounded coordinates to prevent PostgreSQL round() function errors
+        location_lat: roundedLatitude,
+        location_lng: roundedLongitude,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
