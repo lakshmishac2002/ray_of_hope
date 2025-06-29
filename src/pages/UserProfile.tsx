@@ -54,6 +54,7 @@ const UserProfile: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [profileData, setProfileData] = useState({
     name: profile?.name || '',
     phone: profile?.phone || '',
@@ -141,6 +142,11 @@ const UserProfile: React.FC = () => {
         emergency_contact: profile.emergency_contact || '+91 98765 43210',
         profilePicture: null
       });
+
+      // Set profile image URL if available
+      if (profile.profile_picture_url) {
+        setProfileImageUrl(profile.profile_picture_url);
+      }
     }
 
     // Simulate API calls
@@ -173,7 +179,23 @@ const UserProfile: React.FC = () => {
   const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Please select a valid image file');
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image size should be less than 5MB');
+        return;
+      }
+
       setProfileData({ ...profileData, profilePicture: file });
+      
+      // Create a preview URL
+      const previewUrl = URL.createObjectURL(file);
+      setProfileImageUrl(previewUrl);
     }
   };
 
@@ -217,6 +239,38 @@ const UserProfile: React.FC = () => {
     }
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const renderProfilePicture = () => {
+    if (profileImageUrl) {
+      return (
+        <img 
+          src={profileImageUrl} 
+          alt="Profile" 
+          className="w-full h-full rounded-full object-cover"
+          onError={(e) => {
+            console.error('Failed to load profile image:', e);
+            setProfileImageUrl(null);
+          }}
+        />
+      );
+    }
+
+    // Fallback to initials
+    return (
+      <div className="w-full h-full flex items-center justify-center text-white text-4xl font-bold">
+        {getInitials(profileData.name || 'User')}
+      </div>
+    );
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -238,19 +292,11 @@ const UserProfile: React.FC = () => {
               <div className="flex flex-col md:flex-row items-start md:items-center space-y-6 md:space-y-0 md:space-x-8">
                 {/* Profile Picture */}
                 <div className="relative">
-                  <div className="w-32 h-32 bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg">
-                    {profileData.profilePicture ? (
-                      <img 
-                        src={URL.createObjectURL(profileData.profilePicture)} 
-                        alt="Profile" 
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      profileData.name.charAt(0).toUpperCase()
-                    )}
+                  <div className="w-32 h-32 bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
+                    {renderProfilePicture()}
                   </div>
                   {isEditing && (
-                    <label className="absolute bottom-0 right-0 bg-orange-500 text-white p-2 rounded-full cursor-pointer hover:bg-orange-600 transition-colors">
+                    <label className="absolute bottom-0 right-0 bg-orange-500 text-white p-2 rounded-full cursor-pointer hover:bg-orange-600 transition-colors shadow-lg">
                       <Camera className="h-4 w-4" />
                       <input
                         type="file"
@@ -313,6 +359,12 @@ const UserProfile: React.FC = () => {
                                 emergency_contact: profile?.emergency_contact || '+91 98765 43210',
                                 profilePicture: null
                               });
+                              // Reset profile image URL
+                              if (profile?.profile_picture_url) {
+                                setProfileImageUrl(profile.profile_picture_url);
+                              } else {
+                                setProfileImageUrl(null);
+                              }
                             }}
                             className="bg-gray-500 text-white p-2 rounded-lg hover:bg-gray-600 transition-colors"
                           >

@@ -44,6 +44,7 @@ const ProfileCompletion: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [profileData, setProfileData] = useState<ProfileData>({
     name: '',
     phone: '',
@@ -74,6 +75,12 @@ const ProfileCompletion: React.FC = () => {
         skills: [],
         profilePicture: null
       });
+
+      // Set profile image URL if available
+      if (profile?.profile_picture_url) {
+        setProfileImageUrl(profile.profile_picture_url);
+      }
+
       setIsPageLoading(false);
     }
   }, [user, profile, authLoading]);
@@ -233,7 +240,23 @@ const ProfileCompletion: React.FC = () => {
   const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Please select a valid image file');
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image size should be less than 5MB');
+        return;
+      }
+
       setProfileData({ ...profileData, profilePicture: file });
+      
+      // Create a preview URL
+      const previewUrl = URL.createObjectURL(file);
+      setProfileImageUrl(previewUrl);
     }
   };
 
@@ -243,6 +266,38 @@ const ProfileCompletion: React.FC = () => {
     } else {
       setter([...array, item]);
     }
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const renderProfilePicture = () => {
+    if (profileImageUrl) {
+      return (
+        <img 
+          src={profileImageUrl} 
+          alt="Profile" 
+          className="w-full h-full rounded-full object-cover"
+          onError={(e) => {
+            console.error('Failed to load profile image:', e);
+            setProfileImageUrl(null);
+          }}
+        />
+      );
+    }
+
+    // Fallback to initials
+    return (
+      <div className="w-full h-full flex items-center justify-center text-white text-4xl font-bold">
+        {getInitials(profileData.name || 'User')}
+      </div>
+    );
   };
 
   // Show loading while authentication is being checked or page is initializing
@@ -656,16 +711,8 @@ const ProfileCompletion: React.FC = () => {
                 >
                   <div className="text-center">
                     <div className="mb-6">
-                      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg mb-4">
-                        {profileData.profilePicture ? (
-                          <img 
-                            src={URL.createObjectURL(profileData.profilePicture)} 
-                            alt="Profile" 
-                            className="w-full h-full rounded-full object-cover"
-                          />
-                        ) : (
-                          profileData.name.charAt(0).toUpperCase() || 'U'
-                        )}
+                      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center shadow-lg mb-4 overflow-hidden">
+                        {renderProfilePicture()}
                       </div>
                       
                       <label className="inline-flex items-center space-x-2 bg-orange-500 text-white px-6 py-3 rounded-lg cursor-pointer hover:bg-orange-600 transition-colors">
