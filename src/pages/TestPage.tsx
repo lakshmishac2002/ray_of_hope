@@ -1,6 +1,6 @@
 import React from 'react';
 import Header from '../components/Header';
-import TestUserProfile from '../components/TestUserProfile';
+import SystemTester from '../tests/SystemTester';
 import BackgroundElements from '../components/BackgroundElements';
 
 const TestPage: React.FC = () => {
@@ -10,7 +10,7 @@ const TestPage: React.FC = () => {
       <Header />
       
       <div className="pt-24 pb-12 relative z-10">
-        <TestUserProfile />
+        <SystemTester />
       </div>
     </div>
   );
