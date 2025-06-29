@@ -140,7 +140,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await Promise.race([signupPromise, timeoutPromise]) as any;
 
       if (error) {
-        console.error('Signup error:', error);
         throw error;
       }
 
@@ -157,7 +156,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }, 500);
       }
     } catch (error: any) {
-      console.error('Signup error:', error);
+      // Check if this is a user already exists error and log appropriately
+      if (error.message?.includes('user_already_exists') || error.message?.includes('User already registered')) {
+        console.warn('Signup attempt with existing email:', email);
+      } else {
+        console.error('Signup error:', error);
+      }
       throw new Error(error.message || 'Failed to create account');
     } finally {
       setIsLoading(false);
