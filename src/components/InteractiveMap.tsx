@@ -79,6 +79,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [error, setError] = useState<string | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [filteredLocations, setFilteredLocations] = useState<MapLocation[]>([]);
+  const [dataFetched, setDataFetched] = useState(false);
 
   useEffect(() => {
     fetchHelpRequests();
@@ -154,6 +155,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       }
 
       console.log('Fetched help requests:', requestsData);
+      setDataFetched(true);
 
       if (!requestsData || requestsData.length === 0) {
         console.log('No help requests found with valid coordinates');
@@ -382,7 +384,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       )}
 
       {/* Loading Overlay */}
-      {isLoading && (
+      {isLoading && !dataFetched && (
         <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-[1000] flex items-center justify-center">
           <motion.div
             animate={{ rotate: 360 }}
@@ -392,16 +394,16 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
       )}
 
-      {/* Error Message */}
+      {/* Error Message - Shown as an overlay but doesn't hide the map */}
       {error && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center">
-            <AlertTriangle className="h-8 w-8 text-red-500 mx-auto mb-2" />
-            <h3 className="text-lg font-semibold text-red-700 mb-2">Error Loading Data</h3>
-            <p className="text-red-600 mb-4">{error}</p>
+        <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center shadow-lg">
+            <AlertTriangle className="h-6 w-6 text-red-500 mx-auto mb-2" />
+            <h3 className="text-sm font-semibold text-red-700 mb-2">Error Loading Data</h3>
+            <p className="text-red-600 text-xs mb-2">{error}</p>
             <button 
               onClick={handleRefresh} 
-              className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+              className="bg-red-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-red-700 transition-colors"
             >
               Refresh Data
             </button>
@@ -409,13 +411,13 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
       )}
 
-      {/* No Data Message */}
-      {!isLoading && !error && filteredLocations.length === 0 && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md text-center">
-            <MapPin className="h-12 w-12 text-blue-400 mx-auto mb-3" />
-            <h3 className="text-xl font-semibold text-blue-800 mb-2">No Data Available</h3>
-            <p className="text-blue-600 mb-4">
+      {/* No Data Message - Shown as an overlay but doesn't hide the map */}
+      {!isLoading && !error && dataFetched && filteredLocations.length === 0 && (
+        <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-md text-center shadow-lg">
+            <MapPin className="h-6 w-6 text-blue-400 mx-auto mb-2" />
+            <h3 className="text-sm font-semibold text-blue-800 mb-1">No Data Available</h3>
+            <p className="text-blue-600 text-xs mb-2">
               {searchQuery 
                 ? 'No results match your search. Try different keywords.'
                 : 'There are currently no help requests with location data.'}
@@ -425,7 +427,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 setSearchQuery('');
                 handleRefresh();
               }} 
-              className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+              className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs hover:bg-blue-600 transition-colors"
             >
               {searchQuery ? 'Clear Search' : 'Refresh Data'}
             </button>
@@ -433,7 +435,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
       )}
 
-      {/* Map Container with Scroll Lock */}
+      {/* Map Container with Scroll Lock - ALWAYS VISIBLE */}
       <div 
         style={{ height, width: '100%' }}
         className={`${isMapHovered ? 'cursor-grab' : ''}`}
@@ -542,7 +544,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </MapContainer>
       </div>
 
-      {/* Enhanced Map Legend */}
+      {/* Enhanced Map Legend - ALWAYS VISIBLE */}
       <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-4 z-[1000] max-w-xs">
         <h4 className="text-sm font-semibold text-gray-900 mb-3">Live Activity Map</h4>
         <div className="space-y-2 text-xs">
