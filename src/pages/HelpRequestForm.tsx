@@ -12,7 +12,8 @@ import {
   Upload,
   X,
   Clock,
-  Phone
+  Phone,
+  Loader
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
@@ -46,6 +47,8 @@ const HelpRequestForm: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [locationPermissionRequested, setLocationPermissionRequested] = useState(false);
+  const [locationFetchAttempts, setLocationFetchAttempts] = useState(0);
+  const [manualLocationInput, setManualLocationInput] = useState('');
   const [formData, setFormData] = useState<HelpRequest>({
     category: '',
     urgency: 'medium',
@@ -108,11 +111,11 @@ const HelpRequestForm: React.FC = () => {
 
   // Auto-request location when component mounts
   useEffect(() => {
-    if (!locationPermissionRequested) {
+    if (!locationPermissionRequested && locationFetchAttempts < 2) {
       handleLocationRequest();
       setLocationPermissionRequested(true);
     }
-  }, [locationPermissionRequested]);
+  }, [locationPermissionRequested, locationFetchAttempts]);
 
   // Update form location when location context changes
   useEffect(() => {
@@ -130,9 +133,23 @@ const HelpRequestForm: React.FC = () => {
 
   const handleLocationRequest = async () => {
     try {
+      setLocationFetchAttempts(prev => prev + 1);
       await requestLocation();
     } catch (error) {
       console.error('Location request failed:', error);
+    }
+  };
+
+  const handleManualLocationSubmit = () => {
+    if (manualLocationInput.trim()) {
+      setFormData({
+        ...formData,
+        location: {
+          latitude: 0, // These will be updated later by geocoding service
+          longitude: 0,
+          address: manualLocationInput.trim()
+        }
+      });
     }
   };
 
@@ -485,38 +502,83 @@ const HelpRequestForm: React.FC = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Location
                         </label>
-                        <div className="flex items-center space-x-3">
-                          <button
-                            type="button"
-                            onClick={handleLocationRequest}
-                            disabled={locationLoading}
-                            className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
-                          >
-                            {locationLoading ? (
-                              <LoadingSpinner size="sm" color="white" />
-                            ) : (
-                              <MapPin className="h-5 w-5" />
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-3">
+                            <button
+                              type="button"
+                              onClick={handleLocationRequest}
+                              disabled={locationLoading}
+                              className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
+                            >
+                              {locationLoading ? (
+                                <>
+                                  <Loader className="h-5 w-5 animate-spin" />
+                                  <span>Detecting Location...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <MapPin className="h-5 w-5" />
+                                  <span>Use Current Location</span>
+                                </>
+                              )}
+                            </button>
+                            {formData.location && (
+                              <span className="text-sm text-green-600 flex items-center space-x-1">
+                                <MapPin className="h-4 w-4" />
+                                <span>Location detected</span>
+                              </span>
                             )}
-                            <span>Use Current Location</span>
-                          </button>
-                          {formData.location && (
-                            <span className="text-sm text-green-600 flex items-center space-x-1">
-                              <MapPin className="h-4 w-4" />
-                              <span>Location detected</span>
-                            </span>
+                          </div>
+                          
+                          {locationLoading && (
+                            <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
+                              <Loader className="h-4 w-4 animate-spin" />
+                              <span>Fetching your location... This may take a moment.</span>
+                            </div>
                           )}
+                          
                           {locationError && (
-                            <span className="text-sm text-red-600 flex items-center space-x-1">
-                              <X className="h-4 w-4" />
-                              <span>Location access denied</span>
-                            </span>
+                            <div className="bg-yellow-50 p-3 rounded-lg text-sm text-yellow-700">
+                              <p className="font-medium mb-1">Location error: {locationError}</p>
+                              <p>Please enter your location manually below:</p>
+                            </div>
                           )}
-                        </div>
-                        {locationError && (
-                          <p className="mt-2 text-sm text-gray-600">
-                            Please enable location access in your browser settings for better assistance matching.
+                          
+                          <div className="flex space-x-2">
+                            <input
+                              type="text"
+                              value={formData.location?.address || manualLocationInput}
+                              onChange={(e) => {
+                                if (!formData.location) {
+                                  setManualLocationInput(e.target.value);
+                                } else {
+                                  setFormData({
+                                    ...formData,
+                                    location: {
+                                      ...formData.location,
+                                      address: e.target.value
+                                    }
+                                  });
+                                }
+                              }}
+                              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
+                              placeholder="Enter your address, city, or area"
+                            />
+                            {!formData.location && manualLocationInput && (
+                              <button
+                                type="button"
+                                onClick={handleManualLocationSubmit}
+                                className="px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                              >
+                                Set Location
+                              </button>
+                            )}
+                          </div>
+                          
+                          <p className="text-xs text-gray-500">
+                            Your location helps us find nearby helpers. We'll never share your exact location without your permission.
                           </p>
-                        )}
+                        </div>
                       </div>
                     </ViewportAnimation>
 
@@ -668,7 +730,7 @@ const HelpRequestForm: React.FC = () => {
                             }
                           </div>
                           <div>
-                            <strong>Location:</strong> {formData.location ? 'Current location' : 'Not provided'}
+                            <strong>Location:</strong> {formData.location ? formData.location.address : 'Not provided'}
                           </div>
                           <div>
                             <strong>Privacy:</strong> {formData.isAnonymous ? 'Anonymous' : 'Public profile'}
