@@ -28,7 +28,7 @@ import ViewportAnimation from '../components/ViewportAnimation';
 import StatusBadge from '../components/StatusBadge';
 import BackgroundElements from '../components/BackgroundElements';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { supabase } from '../lib/supabase';
+import { uploadProfilePicture } from '../lib/supabase';
 
 interface UserActivity {
   id: string;
@@ -169,31 +169,15 @@ const UserProfile: React.FC = () => {
       };
       
       // Handle profile picture upload if there's a new one
-      if (profileData.profilePicture) {
-        const file = profileData.profilePicture;
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
-        const filePath = `profile-pictures/${fileName}`;
-        
-        // Upload the file to Supabase Storage
-        const { error: uploadError } = await supabase.storage
-          .from('user-uploads')
-          .upload(filePath, file);
-          
-        if (uploadError) {
-          throw new Error(`Error uploading profile picture: ${uploadError.message}`);
+      if (profileData.profilePicture && user?.id) {
+        try {
+          const result = await uploadProfilePicture(user.id, profileData.profilePicture);
+          updates.profile_picture_url = result.publicUrl;
+          setProfileImageUrl(result.publicUrl);
+        } catch (uploadError: any) {
+          console.error('Profile picture upload failed:', uploadError);
+          throw new Error(`Failed to upload profile picture: ${uploadError.message}`);
         }
-        
-        // Get the public URL
-        const { data: { publicUrl } } = supabase.storage
-          .from('user-uploads')
-          .getPublicUrl(filePath);
-          
-        // Add the profile picture URL to the updates
-        updates.profile_picture_url = publicUrl;
-        
-        // Update local state
-        setProfileImageUrl(publicUrl);
       }
       
       // Update profile in database
@@ -202,7 +186,7 @@ const UserProfile: React.FC = () => {
       setIsEditing(false);
     } catch (error: any) {
       console.error('Failed to update profile:', error);
-      alert('Failed to update profile. Please try again.');
+      alert(`Failed to update profile: ${error.message}`);
     } finally {
       setIsSaving(false);
     }

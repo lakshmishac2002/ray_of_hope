@@ -21,7 +21,7 @@ import Header from '../components/Header';
 import AnimatedText from '../components/AnimatedText';
 import BackgroundElements from '../components/BackgroundElements';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { supabase } from '../lib/supabase';
+import { uploadProfilePicture } from '../lib/supabase';
 
 interface ProfileData {
   name: string;
@@ -199,28 +199,14 @@ const ProfileCompletion: React.FC = () => {
       };
       
       // Handle profile picture upload if there's one
-      if (profileData.profilePicture) {
-        const file = profileData.profilePicture;
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
-        const filePath = `profile-pictures/${fileName}`;
-        
-        // Upload the file to Supabase Storage
-        const { error: uploadError } = await supabase.storage
-          .from('user-uploads')
-          .upload(filePath, file);
-          
-        if (uploadError) {
-          throw new Error(`Error uploading profile picture: ${uploadError.message}`);
+      if (profileData.profilePicture && user?.id) {
+        try {
+          const result = await uploadProfilePicture(user.id, profileData.profilePicture);
+          updates.profile_picture_url = result.publicUrl;
+        } catch (uploadError: any) {
+          console.error('Profile picture upload failed:', uploadError);
+          throw new Error(`Failed to upload profile picture: ${uploadError.message}`);
         }
-        
-        // Get the public URL
-        const { data: { publicUrl } } = supabase.storage
-          .from('user-uploads')
-          .getPublicUrl(filePath);
-          
-        // Add the profile picture URL to the updates
-        updates.profile_picture_url = publicUrl;
       }
 
       // Update the profile in the database

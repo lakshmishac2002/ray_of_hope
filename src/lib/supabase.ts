@@ -535,19 +535,46 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
   }
 };
 
-// Profile picture upload function
+// Enhanced profile picture upload function with better error handling
 export const uploadProfilePicture = async (userId: string, file: File) => {
   try {
+    // Validate file
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Please select a valid image file');
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Image size should be less than 5MB');
+    }
+
     const fileExt = file.name.split('.').pop();
     const fileName = `${userId}-${Date.now()}.${fileExt}`;
     const filePath = `profile-pictures/${fileName}`;
     
+    // Check if bucket exists and is accessible
+    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets();
+    if (bucketsError) {
+      console.error('Error checking buckets:', bucketsError);
+      throw new Error('Storage service is not available. Please try again later.');
+    }
+
+    const userUploadsBucket = buckets.find(bucket => bucket.name === 'user-uploads');
+    if (!userUploadsBucket) {
+      throw new Error('Storage bucket is not configured. Please contact support.');
+    }
+    
     // Upload the file to Supabase Storage
     const { error: uploadError } = await supabase.storage
       .from('user-uploads')
-      .upload(filePath, file);
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
       
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      throw new Error(`Failed to upload image: ${uploadError.message}`);
+    }
     
     // Get the public URL
     const { data: { publicUrl } } = supabase.storage
@@ -565,7 +592,10 @@ export const uploadProfilePicture = async (userId: string, file: File) => {
       .select()
       .single();
       
-    if (updateError) throw updateError;
+    if (updateError) {
+      console.error('Profile update error:', updateError);
+      throw new Error(`Failed to update profile: ${updateError.message}`);
+    }
     
     return { publicUrl, profile: data };
   } catch (error) {
