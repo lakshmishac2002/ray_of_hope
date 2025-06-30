@@ -10,7 +10,7 @@
   
   /* Dark mode overrides */
   .dark body {
-    @apply bg-dark-bg-primary text-dark-text-primary;
+    @apply bg-dark-bg-primary text-black;
   }
   
   /* Focus styles for accessibility */
@@ -46,18 +46,18 @@
   .dark .form-input,
   .dark .form-textarea,
   .dark .form-select {
-    @apply bg-dark-bg-secondary border-dark-border-subtle text-dark-text-primary;
+    @apply bg-dark-bg-secondary border-dark-border-subtle text-black;
     @apply focus:border-dark-interactive-primary focus:ring-dark-interactive-primary/30;
   }
   
   /* High contrast buttons */
   .dark .btn-primary {
-    @apply bg-dark-interactive-primary text-dark-text-primary;
+    @apply bg-dark-interactive-primary text-black;
     @apply hover:bg-dark-interactive-primaryHover focus:ring-dark-interactive-primary/50;
   }
   
   .dark .btn-secondary {
-    @apply bg-dark-interactive-secondary text-dark-text-primary;
+    @apply bg-dark-interactive-secondary text-black;
     @apply hover:bg-dark-interactive-secondaryHover focus:ring-dark-interactive-secondary/50;
   }
   
@@ -86,11 +86,27 @@
 
 /* Enhanced dark mode styles for better visibility */
 .dark .text-gray-600 {
-  @apply text-dark-text-secondary;
+  @apply text-black;
 }
 
 .dark .text-gray-500 {
-  @apply text-dark-text-muted;
+  @apply text-black;
+}
+
+.dark .text-gray-400 {
+  @apply text-black;
+}
+
+.dark .text-gray-700 {
+  @apply text-black;
+}
+
+.dark .text-gray-800 {
+  @apply text-black;
+}
+
+.dark .text-gray-900 {
+  @apply text-black;
 }
 
 /* Enhance background contrast */
