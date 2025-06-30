@@ -203,13 +203,13 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
               </motion.div>
 
               {/* Theme Toggle */}
-              <motion.div
+              {/* <motion.div
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.5, duration: 0.5 }}
               >
                 <ThemeToggle />
-              </motion.div>
+              </motion.div> */}
 
               {/* Notifications */}
               {user && (
