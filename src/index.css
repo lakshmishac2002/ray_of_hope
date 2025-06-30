@@ -1,3 +1,85 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  /* Light mode defaults */
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+  
+  /* Dark mode overrides */
+  .dark body {
+    @apply bg-dark-bg-primary text-dark-text-primary;
+  }
+  
+  /* Focus styles for accessibility */
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-500 dark:outline-dark-interactive-primary;
+  }
+  
+  /* Improved text selection */
+  ::selection {
+    @apply bg-primary-200 text-primary-900 dark:bg-dark-interactive-primary dark:text-dark-bg-primary;
+  }
+  
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-gray-100 dark:bg-dark-bg-secondary;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 dark:bg-dark-bg-highlight rounded-full;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-400 dark:bg-dark-border-strong;
+  }
+}
+
+@layer components {
+  /* High contrast form elements */
+  .dark .form-input,
+  .dark .form-textarea,
+  .dark .form-select {
+    @apply bg-dark-bg-secondary border-dark-border-subtle text-dark-text-primary;
+    @apply focus:border-dark-interactive-primary focus:ring-dark-interactive-primary/30;
+  }
+  
+  /* High contrast buttons */
+  .dark .btn-primary {
+    @apply bg-dark-interactive-primary text-dark-bg-primary;
+    @apply hover:bg-dark-interactive-primaryHover focus:ring-dark-interactive-primary/50;
+  }
+  
+  .dark .btn-secondary {
+    @apply bg-dark-interactive-secondary text-dark-bg-primary;
+    @apply hover:bg-dark-interactive-secondaryHover focus:ring-dark-interactive-secondary/50;
+  }
+  
+  /* High contrast cards */
+  .dark .card {
+    @apply bg-dark-bg-secondary border-dark-border-subtle;
+  }
+  
+  /* Status indicators */
+  .dark .status-success {
+    @apply text-dark-status-success;
+  }
+  
+  .dark .status-warning {
+    @apply text-dark-status-warning;
+  }
+  
+  .dark .status-error {
+    @apply text-dark-status-error;
+  }
+  
+  .dark .status-info {
+    @apply text-dark-status-info;
+  }
+}

@@ -28,7 +28,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', size = 'md' }
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
       onClick={toggleDarkMode}
-      className={`${sizeClasses[size]} rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-gray-600 ${className}`}
+      className={`${sizeClasses[size]} rounded-full bg-gray-200 dark:bg-dark-bg-elevated flex items-center justify-center transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-dark-bg-highlight ${className}`}
       aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       <motion.div
@@ -40,7 +40,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', size = 'md' }
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
         {isDarkMode ? (
-          <Moon className={`${iconSizes[size]} text-blue-400`} />
+          <Moon className={`${iconSizes[size]} text-dark-interactive-secondary`} />
         ) : (
           <Sun className={`${iconSizes[size]} text-yellow-500`} />
         )}

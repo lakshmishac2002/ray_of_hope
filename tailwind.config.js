@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Light, soft color palette
+        // Light theme colors (existing)
         background: {
           50: '#fefefe',
           100: '#fdfdfd',
@@ -73,6 +73,45 @@ export default {
           700: '#b45309',
           800: '#92400e',
           900: '#78350f',
+        },
+        // High-contrast dark theme colors
+        dark: {
+          // Background colors (avoid pure black)
+          bg: {
+            primary: '#121212', // Main background
+            secondary: '#1E1E1E', // Secondary background
+            tertiary: '#2A2A2A', // Tertiary background
+            elevated: '#323232', // Elevated components
+            highlight: '#3A3A3A', // Highlighted areas
+          },
+          // Text colors with high contrast
+          text: {
+            primary: '#FFFFFF', // Primary text (white)
+            secondary: '#CCCCCC', // Secondary text (light gray)
+            muted: '#A0A0A0', // Muted text (still readable)
+            disabled: '#6E6E6E', // Disabled text
+          },
+          // Interactive elements
+          interactive: {
+            primary: '#FF9D4D', // Primary interactive (orange)
+            primaryHover: '#FFB77D', // Primary hover state
+            secondary: '#4DA3FF', // Secondary interactive (blue)
+            secondaryHover: '#7DBCFF', // Secondary hover state
+            focus: '#FFFFFF', // Focus ring color
+          },
+          // Status colors
+          status: {
+            success: '#4ADE80', // Success (green)
+            warning: '#FBBF24', // Warning (yellow)
+            error: '#F87171', // Error (red)
+            info: '#60A5FA', // Info (blue)
+          },
+          // Borders
+          border: {
+            subtle: '#3A3A3A', // Subtle borders
+            strong: '#5A5A5A', // Strong borders
+            focus: '#FF9D4D', // Focus borders
+          },
         }
       },
       fontFamily: {
