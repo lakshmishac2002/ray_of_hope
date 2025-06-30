@@ -33,7 +33,7 @@ function App() {
         <LocationProvider>
           <Router>
             <ErrorBoundary>
-              <div className="min-h-screen bg-gray-50 transition-colors duration-200">
+              <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary transition-colors duration-200">
                 <Routes>
                   <Route path="/" element={
                     <ErrorBoundary>

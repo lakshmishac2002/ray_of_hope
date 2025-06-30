@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sun } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface ThemeToggleProps {
@@ -9,7 +9,7 @@ interface ThemeToggleProps {
 }
 
 const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', size = 'md' }) => {
-  const { toggleDarkMode } = useTheme();
+  const { isDarkMode, toggleDarkMode } = useTheme();
 
   const sizeClasses = {
     sm: 'w-8 h-8',
@@ -28,18 +28,22 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', size = 'md' }
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
       onClick={toggleDarkMode}
-      className={`${sizeClasses[size]} rounded-full bg-gray-200 flex items-center justify-center transition-colors duration-200 hover:bg-gray-300 ${className}`}
-      aria-label="Light mode"
+      className={`${sizeClasses[size]} rounded-full bg-gray-200 dark:bg-dark-interactive-secondary/30 flex items-center justify-center transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-dark-interactive-secondary/50 ${className}`}
+      aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       <motion.div
         initial={false}
         animate={{
-          rotate: 0,
-          scale: 1,
+          rotate: isDarkMode ? 180 : 0,
+          scale: isDarkMode ? 0.8 : 1,
         }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
-        <Sun className={`${iconSizes[size]} text-yellow-500`} />
+        {isDarkMode ? (
+          <Moon className={`${iconSizes[size]} text-dark-interactive-secondary`} />
+        ) : (
+          <Sun className={`${iconSizes[size]} text-yellow-500`} />
+        )}
       </motion.div>
     </motion.button>
   );
