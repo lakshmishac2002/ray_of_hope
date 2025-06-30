@@ -264,7 +264,7 @@ export class RealTimeSync {
       console.log(`Sending emergency alert to users in ${area}`);
       
       // This would typically use a database function to efficiently notify many users
-      const { data, error } = await supabase.rpc('send_emergency_alert', {
+      const { data, error } = await supabase.rpc('send_emergency_alert_v2', {
         alert_area: area,
         alert_message: message,
         alert_category: category
