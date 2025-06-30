@@ -18,13 +18,18 @@ import {
   Award,
   TrendingUp,
   Calendar,
-  Settings
+  Settings,
+  LogOut,
+  AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
 import ViewportAnimation from '../components/ViewportAnimation';
 import StatusBadge from '../components/StatusBadge';
+import BackgroundElements from '../components/BackgroundElements';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { uploadProfilePicture } from '../lib/supabase';
 
 interface UserActivity {
   id: string;
@@ -45,17 +50,20 @@ interface UserStats {
 }
 
 const UserProfile: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, profile, updateProfile, signOut } = useAuth();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [profileData, setProfileData] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    bio: 'Passionate about helping my community and making a positive impact.',
-    location: 'Mumbai, Maharashtra',
-    emergencyContact: '+91 98765 43210',
+    name: profile?.name || '',
+    phone: profile?.phone || '',
+    bio: profile?.bio || 'Passionate about helping my community and making a positive impact.',
+    location: profile?.location || 'Mumbai, Maharashtra',
+    emergency_contact: profile?.emergency_contact || '+91 98765 43210',
     profilePicture: null as File | null
   });
   const [activities, setActivities] = useState<UserActivity[]>([]);
@@ -127,21 +135,119 @@ const UserProfile: React.FC = () => {
       return;
     }
 
+    // Update form data when profile changes
+    if (profile) {
+      setProfileData({
+        name: profile.name || '',
+        phone: profile.phone || '',
+        bio: profile.bio || 'Passionate about helping my community and making a positive impact.',
+        location: profile.location || 'Mumbai, Maharashtra',
+        emergency_contact: profile.emergency_contact || '+91 98765 43210',
+        profilePicture: null
+      });
+
+      // Set profile image URL if available
+      if (profile.profile_picture_url) {
+        setProfileImageUrl(profile.profile_picture_url);
+      }
+    }
+
     // Simulate API calls
     setActivities(mockActivities);
     setStats(mockStats);
-  }, [user, navigate]);
+  }, [user, profile, navigate]);
 
-  const handleSave = () => {
-    // Simulate API call to save profile
-    setIsEditing(false);
-    // In real app, this would update the user context
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      setUploadError(null);
+      
+      // Prepare profile updates
+      const updates: any = {
+        name: profileData.name,
+        phone: profileData.phone,
+        bio: profileData.bio,
+        location: profileData.location,
+        emergency_contact: profileData.emergency_contact
+      };
+      
+      // Handle profile picture upload if there's a new one
+      if (profileData.profilePicture && user?.id) {
+        try {
+          const result = await uploadProfilePicture(user.id, profileData.profilePicture);
+          updates.profile_picture_url = result.publicUrl;
+          setProfileImageUrl(result.publicUrl);
+        } catch (uploadError: any) {
+          console.error('Profile picture upload failed:', uploadError);
+          setUploadError(uploadError.message);
+          
+          // Continue with profile update even if image upload fails
+          console.log('Continuing with profile update without image...');
+        }
+      }
+      
+      // Update profile in database
+      await updateProfile(updates);
+      
+      setIsEditing(false);
+      
+      // Show success message if there was an upload error but profile was saved
+      if (uploadError) {
+        alert('Profile updated successfully, but profile picture upload failed. You can try uploading the image again later.');
+      }
+    } catch (error: any) {
+      console.error('Failed to update profile:', error);
+      alert(`Failed to update profile: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Clear any previous upload errors
+      setUploadError(null);
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setUploadError('Please select a valid image file');
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setUploadError('Image size should be less than 5MB');
+        return;
+      }
+
       setProfileData({ ...profileData, profilePicture: file });
+      
+      // Create a preview URL
+      const previewUrl = URL.createObjectURL(file);
+      setProfileImageUrl(previewUrl);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      console.log('Starting logout process...');
+      
+      // Use the optimized signOut function
+      await signOut();
+      console.log('Logout successful, navigating to home...');
+      
+      // Navigate to home page
+      navigate('/', { replace: true });
+    } catch (error: any) {
+      console.error('Logout error:', error);
+      
+      // Even if logout fails, clear local state and redirect
+      alert('Logout encountered an issue, but you will be redirected to the home page.');
+      navigate('/', { replace: true });
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -163,35 +269,64 @@ const UserProfile: React.FC = () => {
     }
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const renderProfilePicture = () => {
+    if (profileImageUrl) {
+      return (
+        <img 
+          src={profileImageUrl} 
+          alt="Profile" 
+          className="w-full h-full rounded-full object-cover"
+          onError={(e) => {
+            console.error('Failed to load profile image:', e);
+            setProfileImageUrl(null);
+          }}
+        />
+      );
+    }
+
+    // Fallback to initials
+    return (
+      <div className="w-full h-full flex items-center justify-center text-white text-4xl font-bold">
+        {getInitials(profileData.name || 'User')}
+      </div>
+    );
+  };
+
   if (!user) {
-    return null;
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen relative">
+      <BackgroundElements variant="default" />
       <Header />
       
-      <div className="pt-24 pb-12">
+      <div className="pt-24 pb-12 relative z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Profile Header */}
           <ViewportAnimation animationType="fadeUp">
-            <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-8 mb-8 border border-gray-100">
               <div className="flex flex-col md:flex-row items-start md:items-center space-y-6 md:space-y-0 md:space-x-8">
                 {/* Profile Picture */}
                 <div className="relative">
-                  <div className="w-32 h-32 bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg">
-                    {profileData.profilePicture ? (
-                      <img 
-                        src={URL.createObjectURL(profileData.profilePicture)} 
-                        alt="Profile" 
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      profileData.name.charAt(0).toUpperCase()
-                    )}
+                  <div className="w-32 h-32 bg-gradient-to-br from-orange-400 to-yellow-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
+                    {renderProfilePicture()}
                   </div>
                   {isEditing && (
-                    <label className="absolute bottom-0 right-0 bg-orange-500 text-white p-2 rounded-full cursor-pointer hover:bg-orange-600 transition-colors">
+                    <label className="absolute bottom-0 right-0 bg-orange-500 text-white p-2 rounded-full cursor-pointer hover:bg-orange-600 transition-colors shadow-lg">
                       <Camera className="h-4 w-4" />
                       <input
                         type="file"
@@ -200,6 +335,16 @@ const UserProfile: React.FC = () => {
                         className="hidden"
                       />
                     </label>
+                  )}
+                  
+                  {/* Upload Error Display */}
+                  {uploadError && (
+                    <div className="absolute top-full left-0 mt-2 p-2 bg-red-100 border border-red-300 rounded-lg text-red-700 text-xs max-w-xs">
+                      <div className="flex items-center space-x-1">
+                        <AlertCircle className="h-3 w-3 flex-shrink-0" />
+                        <span>{uploadError}</span>
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -212,7 +357,7 @@ const UserProfile: React.FC = () => {
                           type="text"
                           value={profileData.name}
                           onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-                          className="text-3xl font-bold text-gray-900 bg-transparent border-b-2 border-orange-300 focus:border-orange-500 outline-none"
+                          className="text-3xl font-bold text-gray-900 bg-white/70 border-b-2 border-orange-300 focus:border-orange-500 outline-none rounded px-2 py-1"
                         />
                       ) : (
                         <h1 className="text-3xl font-bold text-gray-900">{profileData.name}</h1>
@@ -235,14 +380,33 @@ const UserProfile: React.FC = () => {
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={handleSave}
-                            className="bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition-colors"
+                            disabled={isSaving}
+                            className="bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50 flex items-center space-x-2"
                           >
-                            <Save className="h-5 w-5" />
+                            {isSaving ? <LoadingSpinner size="sm" color="white" /> : <Save className="h-5 w-5" />}
                           </motion.button>
                           <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            onClick={() => setIsEditing(false)}
+                            onClick={() => {
+                              setIsEditing(false);
+                              setUploadError(null);
+                              // Reset form data
+                              setProfileData({
+                                name: profile?.name || '',
+                                phone: profile?.phone || '',
+                                bio: profile?.bio || 'Passionate about helping my community and making a positive impact.',
+                                location: profile?.location || 'Mumbai, Maharashtra',
+                                emergency_contact: profile?.emergency_contact || '+91 98765 43210',
+                                profilePicture: null
+                              });
+                              // Reset profile image URL
+                              if (profile?.profile_picture_url) {
+                                setProfileImageUrl(profile.profile_picture_url);
+                              } else {
+                                setProfileImageUrl(null);
+                              }
+                            }}
                             className="bg-gray-500 text-white p-2 rounded-lg hover:bg-gray-600 transition-colors"
                           >
                             <X className="h-5 w-5" />
@@ -265,7 +429,7 @@ const UserProfile: React.FC = () => {
                     <textarea
                       value={profileData.bio}
                       onChange={(e) => setProfileData({ ...profileData, bio: e.target.value })}
-                      className="w-full text-gray-600 bg-gray-50 border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+                      className="w-full text-gray-600 bg-white/70 border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
                       rows={3}
                     />
                   ) : (
@@ -300,7 +464,7 @@ const UserProfile: React.FC = () => {
 
           {/* Tab Navigation */}
           <ViewportAnimation animationType="slideUp" delay={0.2}>
-            <div className="bg-white rounded-2xl shadow-lg mb-8">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg mb-8 border border-gray-100">
               <div className="border-b border-gray-200">
                 <nav className="flex space-x-8 px-8">
                   {[
@@ -346,16 +510,7 @@ const UserProfile: React.FC = () => {
                           <div className="space-y-4">
                             <div className="flex items-center space-x-3">
                               <Mail className="h-5 w-5 text-gray-400" />
-                              {isEditing ? (
-                                <input
-                                  type="email"
-                                  value={profileData.email}
-                                  onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                                />
-                              ) : (
-                                <span className="text-gray-700">{profileData.email}</span>
-                              )}
+                              <span className="text-gray-700">{user.email}</span>
                             </div>
                             <div className="flex items-center space-x-3">
                               <Phone className="h-5 w-5 text-gray-400" />
@@ -364,10 +519,11 @@ const UserProfile: React.FC = () => {
                                   type="tel"
                                   value={profileData.phone}
                                   onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
-                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70"
+                                  placeholder="Enter phone number"
                                 />
                               ) : (
-                                <span className="text-gray-700">{profileData.phone}</span>
+                                <span className="text-gray-700">{profileData.phone || 'Not provided'}</span>
                               )}
                             </div>
                             <div className="flex items-center space-x-3">
@@ -377,7 +533,8 @@ const UserProfile: React.FC = () => {
                                   type="text"
                                   value={profileData.location}
                                   onChange={(e) => setProfileData({ ...profileData, location: e.target.value })}
-                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70"
+                                  placeholder="Enter location"
                                 />
                               ) : (
                                 <span className="text-gray-700">{profileData.location}</span>
@@ -395,12 +552,13 @@ const UserProfile: React.FC = () => {
                               {isEditing ? (
                                 <input
                                   type="tel"
-                                  value={profileData.emergencyContact}
-                                  onChange={(e) => setProfileData({ ...profileData, emergencyContact: e.target.value })}
-                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                  value={profileData.emergency_contact}
+                                  onChange={(e) => setProfileData({ ...profileData, emergency_contact: e.target.value })}
+                                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70"
+                                  placeholder="Enter emergency contact"
                                 />
                               ) : (
-                                <span className="text-gray-700">{profileData.emergencyContact}</span>
+                                <span className="text-gray-700">{profileData.emergency_contact}</span>
                               )}
                             </div>
                             <p className="text-sm text-gray-500">
@@ -408,6 +566,29 @@ const UserProfile: React.FC = () => {
                             </p>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Logout Button */}
+                      <div className="mt-8 pt-8 border-t border-gray-200">
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={handleLogout}
+                          disabled={isLoggingOut}
+                          className="bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:cursor-not-allowed"
+                        >
+                          {isLoggingOut ? (
+                            <>
+                              <LoadingSpinner size="sm" color="white" />
+                              <span>Signing Out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-5 w-5" />
+                              <span>Sign Out</span>
+                            </>
+                          )}
+                        </motion.button>
                       </div>
                     </motion.div>
                   )}
@@ -431,7 +612,7 @@ const UserProfile: React.FC = () => {
                               initial={{ opacity: 0, x: -20 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: index * 0.1 }}
-                              className="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg"
+                              className="flex items-start space-x-4 p-4 bg-gray-50/80 backdrop-blur-sm rounded-lg"
                             >
                               <div className={`p-2 rounded-lg ${getActivityColor(activity.type)}`}>
                                 <Icon className="h-5 w-5" />
@@ -472,7 +653,7 @@ const UserProfile: React.FC = () => {
                       <h3 className="text-lg font-semibold text-gray-900 mb-6">Notification Settings</h3>
                       <div className="space-y-6">
                         {Object.entries(notifications).map(([key, value]) => (
-                          <div key={key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                          <div key={key} className="flex items-center justify-between p-4 bg-gray-50/80 backdrop-blur-sm rounded-lg">
                             <div className="flex items-center space-x-3">
                               <Bell className="h-5 w-5 text-gray-400" />
                               <div>
@@ -517,7 +698,7 @@ const UserProfile: React.FC = () => {
                       <h3 className="text-lg font-semibold text-gray-900 mb-6">Privacy Controls</h3>
                       <div className="space-y-6">
                         {Object.entries(privacy).map(([key, value]) => (
-                          <div key={key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                          <div key={key} className="flex items-center justify-between p-4 bg-gray-50/80 backdrop-blur-sm rounded-lg">
                             <div className="flex items-center space-x-3">
                               {value ? <Eye className="h-5 w-5 text-green-500" /> : <EyeOff className="h-5 w-5 text-gray-400" />}
                               <div>

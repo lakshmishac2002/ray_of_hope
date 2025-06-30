@@ -1,10 +1,13 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Phone, User, LogOut, ChevronDown, Heart } from 'lucide-react';
+import { Menu, X, Phone, User, LogOut, ChevronDown, Heart, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import AnimatedSunLogo from './AnimatedSunLogo';
 import AnimatedText from './AnimatedText';
+import RequestsFeedSidebar from './RequestsFeedSidebar';
+import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 
 interface HeaderProps {
   transparent?: boolean;
@@ -15,14 +18,37 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const [isEmergencyOpen, setIsEmergencyOpen] = React.useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = React.useState(false);
   const [isDonateModalOpen, setIsDonateModalOpen] = React.useState(false);
+  const [isRequestsFeedOpen, setIsRequestsFeedOpen] = React.useState(false);
   const [donationAmount, setDonationAmount] = React.useState('');
-  const { user, logout } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+  const { user, profile, signOut, needsProfileCompletion } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-    setIsUserMenuOpen(false);
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      setIsUserMenuOpen(false); // Close the dropdown immediately
+      
+      console.log('Starting logout process...');
+      
+      // Call the signOut function (now optimized for speed)
+      await signOut();
+      
+      console.log('Logout successful, navigating to home...');
+      
+      // Navigate to home page with replace to prevent going back
+      navigate('/', { replace: true });
+      
+    } catch (error: any) {
+      console.error('Logout error:', error);
+      
+      // Even if logout fails, clear local state and redirect
+      setIsUserMenuOpen(false);
+      navigate('/', { replace: true });
+      
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const emergencyNumbers = [
@@ -62,27 +88,27 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           transparent 
-            ? 'bg-gradient-to-r from-background-50/90 to-background-100/90 backdrop-blur-md' 
-            : 'bg-background-50/95 backdrop-blur-md shadow-lg border-b border-background-200'
+            ? 'bg-gradient-to-r from-white/80 to-gray-50/80 dark:from-dark-bg-primary/90 dark:to-dark-bg-primary/90 backdrop-blur-lg border-b border-white/20 dark:border-dark-border-subtle' 
+            : 'bg-white/95 dark:bg-dark-bg-primary/95 backdrop-blur-lg shadow-lg border-b border-gray-200/50 dark:border-dark-border-subtle'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
+        <div className="max-w-full mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="flex justify-between items-center h-20 md:h-24">
             {/* Logo and Brand */}
-            <Link to="/" className="flex items-center space-x-4 group">
+            <Link to="/" className="flex items-center space-x-3 md:space-x-4 group">
               <motion.div
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 className="transition-transform duration-200"
               >
-                <AnimatedSunLogo size="lg" />
+                <AnimatedSunLogo size="md" className="md:w-14 md:h-14" />
               </motion.div>
               <div className="flex flex-col">
                 <motion.h1
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2, duration: 0.6 }}
-                  className="text-2xl font-bold bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-700 bg-clip-text text-transparent"
+                  className="text-xl md:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-700 bg-clip-text text-transparent dark:from-yellow-400 dark:via-orange-400 dark:to-yellow-500"
                   style={{
                     textShadow: '0 2px 4px rgba(0,0,0,0.1)',
                     filter: 'drop-shadow(0 1px 2px rgba(251, 191, 36, 0.3))'
@@ -94,7 +120,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.6 }}
-                  className="text-sm text-gray-600 font-medium"
+                  className="text-xs md:text-sm text-gray-600 dark:text-white font-medium"
                 >
                   <motion.span
                     animate={{ 
@@ -113,7 +139,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-6">
+            <nav className="hidden md:flex items-center md:space-x-3 lg:space-x-4 xl:space-x-6">
               <motion.div
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -121,7 +147,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
               >
                 <Link 
                   to="/dashboard" 
-                  className="font-medium transition-all duration-200 hover:scale-105 text-gray-700 hover:text-orange-600"
+                  className="font-medium transition-all duration-200 hover:scale-105 text-gray-700 dark:text-white hover:text-orange-600 dark:hover:text-dark-interactive-primary px-2 py-1"
                 >
                   Help Feed
                 </Link>
@@ -134,10 +160,29 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
               >
                 <Link 
                   to="/request-help" 
-                  className="font-medium transition-all duration-200 hover:scale-105 text-gray-700 hover:text-orange-600"
+                  className="font-medium transition-all duration-200 hover:scale-105 text-gray-700 dark:text-white hover:text-orange-600 dark:hover:text-dark-interactive-primary px-2 py-1"
                 >
                   Request Help
                 </Link>
+              </motion.div>
+
+              {/* Live Requests Feed Button */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.42, duration: 0.5 }}
+              >
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setIsRequestsFeedOpen(true)}
+                  className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 dark:from-blue-600 dark:to-blue-700 dark:hover:from-blue-700 dark:hover:to-blue-800 text-white px-3 py-1.5 md:px-3 md:py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-1 md:space-x-2 shadow-lg hover:shadow-xl relative text-sm md:text-base"
+                >
+                  <List className="h-3 w-3 md:h-4 md:w-4" />
+                  <span>Live Feed</span>
+                  {/* Live indicator */}
+                  <div className="absolute -top-1 -right-1 w-2 h-2 md:w-3 md:h-3 bg-red-500 rounded-full animate-pulse"></div>
+                </motion.button>
               </motion.div>
 
               {/* Donate Button */}
@@ -150,30 +195,50 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setIsDonateModalOpen(true)}
-                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl"
+                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 dark:from-green-600 dark:to-green-700 dark:hover:from-green-700 dark:hover:to-green-800 text-white px-3 py-1.5 md:px-3 md:py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-1 md:space-x-2 shadow-lg hover:shadow-xl text-sm md:text-base"
                 >
-                  <Heart className="h-4 w-4" />
+                  <Heart className="h-3 w-3 md:h-4 md:w-4" />
                   <span>Donate</span>
                 </motion.button>
               </motion.div>
+
+              {/* Theme Toggle */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+              >
+                <ThemeToggle />
+              </motion.div>
+
+              {/* Notifications */}
+              {user && (
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.55, duration: 0.5 }}
+                >
+                  <NotificationBell />
+                </motion.div>
+              )}
               
               {/* Emergency Dropdown */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.5, duration: 0.5 }}
+                transition={{ delay: 0.6, duration: 0.5 }}
                 className="relative"
               >
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setIsEmergencyOpen(!isEmergencyOpen)}
-                  className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl"
+                  className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 dark:from-red-600 dark:to-red-700 dark:hover:from-red-700 dark:hover:to-red-800 text-white px-3 py-1.5 md:px-3 md:py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-1 md:space-x-2 shadow-lg hover:shadow-xl text-sm md:text-base"
                   aria-label="Emergency Services"
                 >
-                  <Phone className="h-4 w-4" />
+                  <Phone className="h-3 w-3 md:h-4 md:w-4" />
                   <span>Emergency</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${isEmergencyOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`h-3 w-3 md:h-4 md:w-4 transition-transform ${isEmergencyOpen ? 'rotate-180' : ''}`} />
                 </motion.button>
 
                 <AnimatePresence>
@@ -183,25 +248,25 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -10, scale: 0.95 }}
                       transition={{ duration: 0.2 }}
-                      className="absolute top-full right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50"
+                      className="absolute top-full right-0 mt-2 w-80 bg-white dark:bg-dark-bg-secondary rounded-xl shadow-2xl border border-gray-200 dark:border-dark-border-subtle py-2 z-50"
                     >
-                      <div className="px-4 py-2 border-b border-gray-100">
-                        <h3 className="font-semibold text-gray-900">Emergency Services</h3>
-                        <p className="text-sm text-gray-600">Quick access to emergency numbers</p>
+                      <div className="px-4 py-2 border-b border-gray-100 dark:border-dark-border-subtle">
+                        <h3 className="font-semibold text-gray-900 dark:text-white">Emergency Services</h3>
+                        <p className="text-sm text-gray-600 dark:text-white">Quick access to emergency numbers</p>
                       </div>
                       <div className="max-h-64 overflow-y-auto">
                         {emergencyNumbers.map((emergency, index) => (
                           <motion.button
                             key={index}
-                            whileHover={{ backgroundColor: '#fef3c7' }}
+                            whileHover={{ backgroundColor: 'rgba(254, 243, 199, 0.5)' }}
                             onClick={() => handleEmergencyCall(emergency.number)}
-                            className="w-full px-4 py-3 text-left hover:bg-yellow-50 transition-colors flex items-center justify-between group"
+                            className="w-full px-4 py-3 text-left hover:bg-yellow-50 dark:hover:bg-dark-bg-elevated transition-colors flex items-center justify-between group"
                           >
                             <div>
-                              <div className="font-medium text-gray-900">{emergency.state}</div>
-                              <div className="text-sm text-gray-600">{emergency.description}</div>
+                              <div className="font-medium text-gray-900 dark:text-white">{emergency.state}</div>
+                              <div className="text-sm text-gray-600 dark:text-white">{emergency.description}</div>
                             </div>
-                            <div className="text-lg font-bold text-red-600 group-hover:text-red-700">
+                            <div className="text-lg font-bold text-red-600 dark:text-dark-status-error group-hover:text-red-700 dark:group-hover:text-dark-status-error/80">
                               {emergency.number}
                             </div>
                           </motion.button>
@@ -217,18 +282,21 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 <motion.div
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.6, duration: 0.5 }}
+                  transition={{ delay: 0.65, duration: 0.5 }}
                   className="relative"
                 >
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 hover:bg-background-200"
+                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-dark-bg-elevated"
                   >
-                    <User className="h-5 w-5" />
-                    <span className="font-medium">{user.name}</span>
-                    <ChevronDown className={`h-4 w-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                    <User className="h-4 w-4 md:h-5 md:w-5" />
+                    <span className="font-medium text-sm md:text-base">{profile?.name || user.email?.split('@')[0] || 'User'}</span>
+                    {needsProfileCompletion && (
+                      <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                    )}
+                    <ChevronDown className={`h-3 w-3 md:h-4 md:w-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                   </motion.button>
 
                   <AnimatePresence>
@@ -238,22 +306,43 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -10, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50"
+                        className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-xl shadow-2xl border border-gray-200 dark:border-dark-border-subtle py-2 z-50"
                       >
+                        {needsProfileCompletion && (
+                          <Link
+                            to="/complete-profile"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="w-full px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-dark-bg-elevated transition-colors flex items-center space-x-2 text-orange-600 dark:text-dark-interactive-primary border-b border-gray-100 dark:border-dark-border-subtle"
+                          >
+                            <User className="h-4 w-4" />
+                            <span>Complete Profile</span>
+                            <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse ml-auto"></div>
+                          </Link>
+                        )}
                         <Link
                           to="/profile"
                           onClick={() => setIsUserMenuOpen(false)}
-                          className="w-full px-4 py-2 text-left hover:bg-gray-50 transition-colors flex items-center space-x-2"
+                          className="w-full px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-dark-bg-elevated transition-colors flex items-center space-x-2 text-gray-700 dark:text-white"
                         >
                           <User className="h-4 w-4" />
                           <span>Profile</span>
                         </Link>
                         <button
                           onClick={handleLogout}
-                          className="w-full px-4 py-2 text-left hover:bg-gray-50 transition-colors flex items-center space-x-2 text-red-600"
+                          disabled={isLoggingOut}
+                          className="w-full px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-dark-bg-elevated transition-colors flex items-center space-x-2 text-red-600 dark:text-dark-status-error disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <LogOut className="h-4 w-4" />
-                          <span>Logout</span>
+                          {isLoggingOut ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600 dark:border-dark-status-error"></div>
+                              <span>Signing out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-4 w-4" />
+                              <span>Logout</span>
+                            </>
+                          )}
                         </button>
                       </motion.div>
                     )}
@@ -263,11 +352,11 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.6, duration: 0.5 }}
+                  transition={{ delay: 0.65, duration: 0.5 }}
                 >
                   <Link
                     to="/auth"
-                    className="bg-gradient-to-r from-success-500 to-success-600 hover:from-success-600 hover:to-success-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105"
+                    className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 dark:from-orange-600 dark:to-orange-700 dark:hover:from-orange-700 dark:hover:to-orange-800 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 text-sm md:text-base"
                   >
                     Sign In
                   </Link>
@@ -276,16 +365,19 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
             </nav>
 
             {/* Mobile Menu Button */}
-            <motion.button
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7, duration: 0.5 }}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="md:hidden p-2 rounded-lg transition-colors text-gray-600 hover:bg-background-200"
-              aria-label="Toggle menu"
-            >
-              {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </motion.button>
+            <div className="md:hidden flex items-center space-x-3">
+              <ThemeToggle size="sm" />
+              <motion.button
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.7, duration: 0.5 }}
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="p-2 rounded-lg transition-colors text-gray-600 dark:text-white hover:bg-gray-100 dark:hover:bg-dark-bg-elevated"
+                aria-label="Toggle menu"
+              >
+                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </motion.button>
+            </div>
           </div>
 
           {/* Mobile Menu */}
@@ -296,23 +388,35 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.3 }}
-                className="md:hidden bg-background-50/95 backdrop-blur-md border-t border-background-200 py-4"
+                className="md:hidden bg-white/95 dark:bg-dark-bg-primary/95 backdrop-blur-md border-t border-gray-200 dark:border-dark-border-subtle py-4"
               >
                 <nav className="flex flex-col space-y-4">
                   <Link 
                     to="/dashboard" 
-                    className="text-gray-700 hover:text-orange-600 font-medium px-4 py-2 transition-colors"
+                    className="text-gray-700 dark:text-white hover:text-orange-600 dark:hover:text-dark-interactive-primary font-medium px-4 py-2 transition-colors"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Help Feed
                   </Link>
                   <Link 
                     to="/request-help" 
-                    className="text-gray-700 hover:text-orange-600 font-medium px-4 py-2 transition-colors"
+                    className="text-gray-700 dark:text-white hover:text-orange-600 dark:hover:text-dark-interactive-primary font-medium px-4 py-2 transition-colors"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Request Help
                   </Link>
+                  
+                  {/* Mobile Live Feed Button */}
+                  <button
+                    onClick={() => {
+                      setIsRequestsFeedOpen(true);
+                      setIsMenuOpen(false);
+                    }}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center flex items-center justify-center space-x-2"
+                  >
+                    <List className="h-4 w-4" />
+                    <span>Live Feed</span>
+                  </button>
                   
                   {/* Mobile Donate Button */}
                   <button
@@ -320,15 +424,15 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                       setIsDonateModalOpen(true);
                       setIsMenuOpen(false);
                     }}
-                    className="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center flex items-center justify-center space-x-2"
+                    className="bg-gradient-to-r from-green-500 to-green-600 dark:from-green-600 dark:to-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center flex items-center justify-center space-x-2"
                   >
                     <Heart className="h-4 w-4" />
                     <span>Donate</span>
                   </button>
                   
                   {/* Mobile Emergency Numbers */}
-                  <div className="px-4 py-2 border-t border-background-200">
-                    <h3 className="font-semibold text-gray-900 mb-2">Emergency Services</h3>
+                  <div className="px-4 py-2 border-t border-gray-200 dark:border-dark-border-subtle">
+                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Emergency Services</h3>
                     <div className="grid grid-cols-2 gap-2">
                       {emergencyNumbers.slice(0, 4).map((emergency, index) => (
                         <button
@@ -337,7 +441,7 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                             handleEmergencyCall(emergency.number);
                             setIsMenuOpen(false);
                           }}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg font-medium transition-colors text-sm"
+                          className="bg-red-500 hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700 text-white px-3 py-2 rounded-lg font-medium transition-colors text-sm"
                         >
                           {emergency.state}: {emergency.number}
                         </button>
@@ -346,32 +450,53 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   </div>
 
                   {user ? (
-                    <div className="px-4 py-2 border-t border-background-200">
+                    <div className="px-4 py-2 border-t border-gray-200 dark:border-dark-border-subtle">
                       <div className="flex flex-col space-y-2">
+                        {needsProfileCompletion && (
+                          <Link
+                            to="/complete-profile"
+                            onClick={() => setIsMenuOpen(false)}
+                            className="flex items-center space-x-2 text-orange-600 dark:text-dark-interactive-primary hover:text-orange-700 dark:hover:text-dark-interactive-primaryHover transition-colors"
+                          >
+                            <User className="h-5 w-5" />
+                            <span>Complete Profile</span>
+                            <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse ml-2"></div>
+                          </Link>
+                        )}
                         <Link
                           to="/profile"
                           onClick={() => setIsMenuOpen(false)}
-                          className="flex items-center space-x-2 text-gray-700 hover:text-orange-600 transition-colors"
+                          className="flex items-center space-x-2 text-gray-700 dark:text-white hover:text-orange-600 dark:hover:text-dark-interactive-primary transition-colors"
                         >
                           <User className="h-5 w-5" />
-                          <span>{user.name}</span>
+                          <span>{profile?.name || user.email?.split('@')[0] || 'User'}</span>
                         </Link>
                         <button
                           onClick={() => {
                             handleLogout();
                             setIsMenuOpen(false);
                           }}
-                          className="flex items-center space-x-2 text-red-600 hover:text-red-700 transition-colors"
+                          disabled={isLoggingOut}
+                          className="flex items-center space-x-2 text-red-600 dark:text-dark-status-error hover:text-red-700 dark:hover:text-dark-status-error/80 transition-colors disabled:opacity-50"
                         >
-                          <LogOut className="h-5 w-5" />
-                          <span>Logout</span>
+                          {isLoggingOut ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600 dark:border-dark-status-error"></div>
+                              <span>Signing out...</span>
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-5 w-5" />
+                              <span>Logout</span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <Link
                       to="/auth"
-                      className="bg-gradient-to-r from-success-500 to-success-600 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center"
+                      className="bg-gradient-to-r from-orange-500 to-orange-600 dark:from-orange-600 dark:to-orange-700 text-white px-4 py-2 rounded-lg font-medium transition-colors mx-4 text-center"
                       onClick={() => setIsMenuOpen(false)}
                     >
                       Sign In
@@ -395,6 +520,12 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         )}
       </motion.header>
 
+      {/* Requests Feed Sidebar */}
+      <RequestsFeedSidebar 
+        isOpen={isRequestsFeedOpen} 
+        onClose={() => setIsRequestsFeedOpen(false)} 
+      />
+
       {/* Donation Modal */}
       <AnimatePresence>
         {isDonateModalOpen && (
@@ -408,16 +539,16 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
+              className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <Heart className="h-6 w-6 text-green-600" />
-                  <h2 className="text-xl font-bold text-gray-900">Make a Donation</h2>
+                  <Heart className="h-6 w-6 text-green-600 dark:text-dark-status-success" />
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Make a Donation</h2>
                 </div>
                 <button
                   onClick={() => setIsDonateModalOpen(false)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                  className="text-gray-400 dark:text-white hover:text-gray-600 dark:hover:text-dark-interactive-primary transition-colors"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -425,32 +556,32 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-white mb-2">
                     Donation Amount (₹)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-white">₹</span>
                     <input
                       type="number"
                       value={donationAmount}
                       onChange={(e) => setDonationAmount(e.target.value)}
-                      className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      className="w-full pl-8 pr-4 py-3 border border-gray-300 dark:border-dark-border-subtle rounded-lg focus:ring-2 focus:ring-green-500 dark:focus:ring-dark-interactive-primary focus:border-transparent bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-white"
                       placeholder="Enter any amount"
                       min="10"
                     />
                   </div>
-                  <p className="text-sm text-gray-500 mt-1">Minimum donation: ₹10</p>
+                  <p className="text-sm text-gray-500 dark:text-white mt-1">Minimum donation: ₹10</p>
                 </div>
 
                 {/* Quick Amount Buttons */}
                 <div>
-                  <p className="text-sm font-medium text-gray-700 mb-2">Quick amounts:</p>
+                  <p className="text-sm font-medium text-gray-700 dark:text-white mb-2">Quick amounts:</p>
                   <div className="grid grid-cols-3 gap-2">
                     {[100, 500, 1000].map((amount) => (
                       <button
                         key={amount}
                         onClick={() => setDonationAmount(amount.toString())}
-                        className="py-2 px-3 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                        className="py-2 px-3 border border-gray-300 dark:border-dark-border-subtle rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-dark-bg-elevated transition-colors text-gray-700 dark:text-white"
                       >
                         ₹{amount}
                       </button>
@@ -458,8 +589,8 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                   </div>
                 </div>
 
-                <div className="bg-green-50 p-4 rounded-lg">
-                  <p className="text-sm text-green-800">
+                <div className="bg-green-50 dark:bg-dark-bg-elevated p-4 rounded-lg">
+                  <p className="text-sm text-green-800 dark:text-white">
                     Your donation helps us maintain our platform and support emergency response capabilities across India.
                   </p>
                 </div>
@@ -467,20 +598,20 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
                 <div className="flex space-x-3">
                   <button
                     onClick={() => setIsDonateModalOpen(false)}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-dark-border-subtle text-gray-700 dark:text-white rounded-lg hover:bg-gray-50 dark:hover:bg-dark-bg-elevated transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleDonate}
-                    className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center justify-center space-x-2"
+                    className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 dark:from-green-600 dark:to-green-700 dark:hover:from-green-700 dark:hover:to-green-800 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center justify-center space-x-2"
                   >
                     <Heart className="h-4 w-4" />
                     <span>Donate</span>
                   </button>
                 </div>
 
-                <p className="text-xs text-gray-500 text-center">
+                <p className="text-xs text-gray-500 dark:text-white text-center">
                   🔒 Secure payment powered by Razorpay. Tax-deductible under 80G.
                 </p>
               </div>

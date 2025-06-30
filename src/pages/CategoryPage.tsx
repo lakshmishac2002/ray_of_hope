@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   AlertTriangle, 
@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Header from '../components/Header';
-import IndiaMap from '../components/IndiaMap';
+import { LazyIndiaMap, MapLoadingFallback } from '../components/LazyComponents';
 import AnimatedText from '../components/AnimatedText';
 
 interface TimelineEvent {
@@ -342,7 +342,9 @@ const CategoryPage: React.FC = () => {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="mb-12"
           >
-            <IndiaMap category={category || 'emergency'} height="600px" />
+            <Suspense fallback={<MapLoadingFallback />}>
+              <LazyIndiaMap category={category || 'emergency'} height="600px" />
+            </Suspense>
           </motion.div>
 
           {/* Timeline Section */}

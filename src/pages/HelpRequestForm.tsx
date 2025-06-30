@@ -12,13 +12,16 @@ import {
   Upload,
   X,
   Clock,
-  Phone
+  Phone,
+  Loader
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
+import { RealTimeSync } from '../lib/realTimeSync';
 import Header from '../components/Header';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
+import BackgroundElements from '../components/BackgroundElements';
 
 interface HelpRequest {
   category: string;
@@ -44,6 +47,9 @@ const HelpRequestForm: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [locationPermissionRequested, setLocationPermissionRequested] = useState(false);
+  const [locationFetchAttempts, setLocationFetchAttempts] = useState(0);
+  const [manualLocationInput, setManualLocationInput] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState<HelpRequest>({
     category: '',
     urgency: 'medium',
@@ -106,17 +112,45 @@ const HelpRequestForm: React.FC = () => {
 
   // Auto-request location when component mounts
   useEffect(() => {
-    if (!locationPermissionRequested) {
+    if (!locationPermissionRequested && locationFetchAttempts < 2) {
       handleLocationRequest();
       setLocationPermissionRequested(true);
     }
-  }, [locationPermissionRequested]);
+  }, [locationPermissionRequested, locationFetchAttempts]);
+
+  // Update form location when location context changes
+  useEffect(() => {
+    if (location) {
+      setFormData(prev => ({
+        ...prev,
+        location: {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          address: location.address || 'Current Location'
+        }
+      }));
+    }
+  }, [location]);
 
   const handleLocationRequest = async () => {
     try {
+      setLocationFetchAttempts(prev => prev + 1);
       await requestLocation();
     } catch (error) {
       console.error('Location request failed:', error);
+    }
+  };
+
+  const handleManualLocationSubmit = () => {
+    if (manualLocationInput.trim()) {
+      setFormData({
+        ...formData,
+        location: {
+          latitude: 0, // These will be updated later by geocoding service
+          longitude: 0,
+          address: manualLocationInput.trim()
+        }
+      });
     }
   };
 
@@ -185,19 +219,85 @@ const HelpRequestForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    // For critical/emergency requests, show immediate response
-    if (formData.urgency === 'critical') {
-      alert('Emergency request submitted! Helpers in your area have been notified. Expected response time: 2-5 minutes. Emergency services (112) have also been alerted.');
-    } else {
-      alert('Help request submitted successfully! You will be notified when helpers respond.');
+    
+    if (!user) {
+      alert('Please sign in to submit a help request');
+      navigate('/auth');
+      return;
     }
 
-    navigate('/dashboard');
+    if (!formData.title.trim() || !formData.description.trim()) {
+      setFormError('Please fill in all required fields');
+      return;
+    }
+
+    if (!formData.category) {
+      setFormError('Please select a category for your request');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFormError(null);
+
+    try {
+      // Prepare the help request data for database
+      const helpRequestData = {
+        user_id: user.id,
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
+        urgency: formData.urgency,
+        status: 'pending' as const,
+        location_lat: formData.location?.latitude || null,
+        location_lng: formData.location?.longitude || null,
+        location_address: formData.location?.address || null,
+        contact_method: formData.contactMethod,
+        is_anonymous: formData.isAnonymous,
+        max_helpers: formData.urgency === 'critical' ? 3 : formData.urgency === 'high' ? 2 : 1,
+        attachments: formData.attachments.map(file => ({
+          name: file.name,
+          size: file.size,
+          type: file.type
+        }))
+      };
+
+      console.log('Creating help request with data:', helpRequestData);
+
+      // Use the RealTimeSync class to create the help request
+      const createdRequest = await RealTimeSync.createHelpRequest(helpRequestData);
+      
+      console.log('Help request created successfully:', createdRequest);
+
+      // Show success message based on urgency
+      if (formData.urgency === 'critical') {
+        alert('🚨 CRITICAL REQUEST SUBMITTED!\n\nYour emergency request has been submitted and helpers in your area are being notified immediately. Expected response time: 2-5 minutes.\n\nEmergency services (112) have also been alerted if applicable.');
+      } else if (formData.urgency === 'high') {
+        alert('⚡ HIGH PRIORITY REQUEST SUBMITTED!\n\nYour urgent help request has been posted. Helpers nearby are being notified. Expected response time: 5-15 minutes.');
+      } else {
+        alert('✅ HELP REQUEST SUBMITTED!\n\nYour request has been posted successfully. You will be notified when helpers respond. Expected response time: 15-60 minutes.');
+      }
+
+      // Navigate to dashboard to see the request
+      navigate('/dashboard');
+
+    } catch (error: any) {
+      console.error('Error creating help request:', error);
+      
+      let errorMessage = 'Failed to submit help request. Please try again.';
+      
+      if (error.message?.includes('user_id')) {
+        errorMessage = 'Authentication error. Please sign in again.';
+        navigate('/auth');
+      } else if (error.message?.includes('category')) {
+        errorMessage = 'Please select a valid category for your request.';
+      } else if (error.message?.includes('title') || error.message?.includes('description')) {
+        errorMessage = 'Please provide both a title and description for your request.';
+      }
+      
+      setFormError(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const emergencyCall = () => {
@@ -213,14 +313,17 @@ const HelpRequestForm: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen relative">
+      {/* Beautiful Background Elements */}
+      <BackgroundElements variant="emergency" />
+      
       <Header />
       
-      <div className="pt-24 pb-12">
+      <div className="pt-24 pb-12 relative z-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Emergency Banner */}
           <ViewportAnimation animationType="fadeUp">
-            <div className="bg-red-500 text-white p-4 rounded-lg mb-6 flex items-center justify-between">
+            <div className="bg-red-500/90 backdrop-blur-sm text-white p-4 rounded-lg mb-6 flex items-center justify-between border border-red-400">
               <div className="flex items-center space-x-3">
                 <AlertTriangle className="h-6 w-6" />
                 <div>
@@ -271,8 +374,16 @@ const HelpRequestForm: React.FC = () => {
             </div>
           </ViewportAnimation>
 
+          {/* Form Error Message */}
+          {formError && (
+            <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-start">
+              <AlertTriangle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+              <p>{formError}</p>
+            </div>
+          )}
+
           <ViewportAnimation animationType="fadeUp" delay={0.2}>
-            <div className="bg-white rounded-2xl shadow-lg p-8">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-8 border border-gray-100">
               {/* Step 1: Category Selection */}
               {currentStep === 1 && (
                 <div>
@@ -290,7 +401,7 @@ const HelpRequestForm: React.FC = () => {
                         >
                           <button
                             onClick={() => handleCategorySelect(category.id)}
-                            className="p-6 border-2 border-gray-200 rounded-xl hover:border-orange-300 hover:shadow-lg transition-all duration-300 text-left group"
+                            className="p-6 border-2 border-gray-200 rounded-xl hover:border-orange-300 hover:shadow-lg transition-all duration-300 text-left group bg-white/70 backdrop-blur-sm"
                           >
                             <div className={`${category.color} w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
                               <Icon className="h-8 w-8 text-white" />
@@ -330,9 +441,10 @@ const HelpRequestForm: React.FC = () => {
                           type="text"
                           value={formData.title}
                           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                           placeholder="e.g., Need help with groceries, Medical emergency, etc."
                           maxLength={100}
+                          required
                         />
                       </div>
                     </ViewportAnimation>
@@ -347,9 +459,10 @@ const HelpRequestForm: React.FC = () => {
                           <textarea
                             value={formData.description}
                             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none bg-white/70 backdrop-blur-sm"
                             rows={4}
                             placeholder="Please provide details about what help you need, when you need it, and any other relevant information..."
+                            required
                           />
                           <button
                             type="button"
@@ -403,38 +516,83 @@ const HelpRequestForm: React.FC = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Location
                         </label>
-                        <div className="flex items-center space-x-3">
-                          <button
-                            type="button"
-                            onClick={handleLocationRequest}
-                            disabled={locationLoading}
-                            className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
-                          >
-                            {locationLoading ? (
-                              <LoadingSpinner size="sm" color="white" />
-                            ) : (
-                              <MapPin className="h-5 w-5" />
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-3">
+                            <button
+                              type="button"
+                              onClick={handleLocationRequest}
+                              disabled={locationLoading}
+                              className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
+                            >
+                              {locationLoading ? (
+                                <>
+                                  <Loader className="h-5 w-5 animate-spin" />
+                                  <span>Detecting Location...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <MapPin className="h-5 w-5" />
+                                  <span>Use Current Location</span>
+                                </>
+                              )}
+                            </button>
+                            {formData.location && (
+                              <span className="text-sm text-green-600 flex items-center space-x-1">
+                                <MapPin className="h-4 w-4" />
+                                <span>Location detected</span>
+                              </span>
                             )}
-                            <span>Use Current Location</span>
-                          </button>
-                          {location && (
-                            <span className="text-sm text-green-600 flex items-center space-x-1">
-                              <MapPin className="h-4 w-4" />
-                              <span>Location detected</span>
-                            </span>
+                          </div>
+                          
+                          {locationLoading && (
+                            <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
+                              <Loader className="h-4 w-4 animate-spin" />
+                              <span>Fetching your location... This may take a moment.</span>
+                            </div>
                           )}
+                          
                           {locationError && (
-                            <span className="text-sm text-red-600 flex items-center space-x-1">
-                              <X className="h-4 w-4" />
-                              <span>Location access denied</span>
-                            </span>
+                            <div className="bg-yellow-50 p-3 rounded-lg text-sm text-yellow-700">
+                              <p className="font-medium mb-1">Location error: {locationError}</p>
+                              <p>Please enter your location manually below:</p>
+                            </div>
                           )}
-                        </div>
-                        {locationError && (
-                          <p className="mt-2 text-sm text-gray-600">
-                            Please enable location access in your browser settings for better assistance matching.
+                          
+                          <div className="flex space-x-2">
+                            <input
+                              type="text"
+                              value={formData.location?.address || manualLocationInput}
+                              onChange={(e) => {
+                                if (!formData.location) {
+                                  setManualLocationInput(e.target.value);
+                                } else {
+                                  setFormData({
+                                    ...formData,
+                                    location: {
+                                      ...formData.location,
+                                      address: e.target.value
+                                    }
+                                  });
+                                }
+                              }}
+                              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
+                              placeholder="Enter your address, city, or area"
+                            />
+                            {!formData.location && manualLocationInput && (
+                              <button
+                                type="button"
+                                onClick={handleManualLocationSubmit}
+                                className="px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                              >
+                                Set Location
+                              </button>
+                            )}
+                          </div>
+                          
+                          <p className="text-xs text-gray-500">
+                            Your location helps us find nearby helpers. We'll never share your exact location without your permission.
                           </p>
-                        )}
+                        </div>
                       </div>
                     </ViewportAnimation>
 
@@ -444,7 +602,7 @@ const HelpRequestForm: React.FC = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Attachments (Optional)
                         </label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-300 transition-colors">
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-300 transition-colors bg-white/50 backdrop-blur-sm">
                           <input
                             type="file"
                             multiple
@@ -464,7 +622,7 @@ const HelpRequestForm: React.FC = () => {
                         {formData.attachments.length > 0 && (
                           <div className="mt-4 space-y-2">
                             {formData.attachments.map((file, index) => (
-                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg">
                                 <div className="flex items-center space-x-3">
                                   <Camera className="h-5 w-5 text-gray-400" />
                                   <span className="text-sm text-gray-700">{file.name}</span>
@@ -558,7 +716,7 @@ const HelpRequestForm: React.FC = () => {
                   <div className="space-y-6">
                     {/* Request Summary */}
                     <ViewportAnimation animationType="fadeUp" delay={0.1}>
-                      <div className="bg-gray-50 p-6 rounded-lg">
+                      <div className="bg-gray-50/80 backdrop-blur-sm p-6 rounded-lg">
                         <div className="flex items-start justify-between mb-4">
                           <div>
                             <h3 className="text-lg font-semibold text-gray-900">{formData.title}</h3>
@@ -586,7 +744,7 @@ const HelpRequestForm: React.FC = () => {
                             }
                           </div>
                           <div>
-                            <strong>Location:</strong> {location ? 'Current location' : 'Not provided'}
+                            <strong>Location:</strong> {formData.location ? formData.location.address : 'Not provided'}
                           </div>
                           <div>
                             <strong>Privacy:</strong> {formData.isAnonymous ? 'Anonymous' : 'Public profile'}
@@ -610,7 +768,7 @@ const HelpRequestForm: React.FC = () => {
 
                     {/* Expected Response Time */}
                     <ViewportAnimation animationType="fadeUp" delay={0.2}>
-                      <div className="bg-blue-50 p-4 rounded-lg flex items-center space-x-3">
+                      <div className="bg-blue-50/80 backdrop-blur-sm p-4 rounded-lg flex items-center space-x-3">
                         <Clock className="h-6 w-6 text-blue-600" />
                         <div>
                           <h4 className="font-medium text-blue-900">Expected Response Time</h4>

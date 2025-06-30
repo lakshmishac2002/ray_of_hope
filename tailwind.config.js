@@ -1,10 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Light, soft color palette
+        // Light theme colors (existing)
         background: {
           50: '#fefefe',
           100: '#fdfdfd',
@@ -72,6 +73,45 @@ export default {
           700: '#b45309',
           800: '#92400e',
           900: '#78350f',
+        },
+        // Enhanced high-contrast dark theme colors
+        dark: {
+          // Background colors (brighter than before)
+          bg: {
+            primary: '#1A1A1A', // Main background (slightly lighter)
+            secondary: '#252525', // Secondary background
+            tertiary: '#333333', // Tertiary background
+            elevated: '#3D3D3D', // Elevated components
+            highlight: '#474747', // Highlighted areas
+          },
+          // Text colors with higher contrast - changed to black
+          text: {
+            primary: '#000000', // Primary text (black)
+            secondary: '#000000', // Secondary text (black)
+            muted: '#000000', // Muted text (black)
+            disabled: '#000000', // Disabled text (black)
+          },
+          // Interactive elements with higher brightness
+          interactive: {
+            primary: '#FF9D4D', // Primary interactive (orange)
+            primaryHover: '#FFB77D', // Primary hover state
+            secondary: '#5DB9FF', // Secondary interactive (brighter blue)
+            secondaryHover: '#8ACBFF', // Secondary hover state
+            focus: '#FFFFFF', // Focus ring color
+          },
+          // Status colors with increased brightness
+          status: {
+            success: '#4ADE80', // Success (green)
+            warning: '#FBBF24', // Warning (yellow)
+            error: '#F87171', // Error (red)
+            info: '#60A5FA', // Info (blue)
+          },
+          // Borders with increased visibility
+          border: {
+            subtle: '#474747', // Subtle borders (brighter)
+            strong: '#6E6E6E', // Strong borders (brighter)
+            focus: '#FF9D4D', // Focus borders
+          }
         }
       },
       fontFamily: {
