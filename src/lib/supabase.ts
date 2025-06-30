@@ -7,12 +7,19 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables. Please check your .env file.');
 }
 
+// Validate URL format
+try {
+  new URL(supabaseUrl);
+} catch (error) {
+  throw new Error(`Invalid Supabase URL format: ${supabaseUrl}`);
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
-    flowType: 'pkce' // Use PKCE flow for better security and performance
+    flowType: 'pkce'
   },
   realtime: {
     params: {
@@ -22,6 +29,23 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   global: {
     headers: {
       'x-client-info': 'ray-of-hope@1.0.0'
+    },
+    fetch: (url, options = {}) => {
+      // Add timeout and better error handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+      
+      return fetch(url, {
+        ...options,
+        signal: controller.signal,
+      }).finally(() => {
+        clearTimeout(timeoutId);
+      }).catch((error) => {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timeout - please check your internet connection');
+        }
+        throw error;
+      });
     }
   }
 });
@@ -127,6 +151,9 @@ export const getCurrentUser = async () => {
     return user;
   } catch (error) {
     console.error('Error getting current user:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to connect to authentication service. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -157,6 +184,9 @@ export const getUserProfile = async (userId: string) => {
     return data;
   } catch (error) {
     console.error('Error getting user profile:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to load user profile. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -173,6 +203,9 @@ export const createUserProfile = async (profileData: Database['public']['Tables'
     return data;
   } catch (error) {
     console.error('Error creating user profile:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to create user profile. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -193,6 +226,9 @@ export const updateUserProfile = async (userId: string, updates: Partial<UserPro
     return data;
   } catch (error) {
     console.error('Error updating user profile:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to update user profile. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -215,6 +251,9 @@ export const createHelpRequest = async (request: Database['public']['Tables']['h
     return data;
   } catch (error) {
     console.error('Error creating help request:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to create help request. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -275,6 +314,9 @@ export const getHelpRequests = async (filters?: {
     return data;
   } catch (error) {
     console.error('Error getting help requests:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to load help requests. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -301,6 +343,9 @@ export const createHelpResponse = async (response: Database['public']['Tables'][
     return data;
   } catch (error) {
     console.error('Error creating help response:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to create help response. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -318,6 +363,9 @@ export const getNotifications = async (userId: string, limit = 50) => {
     return data;
   } catch (error) {
     console.error('Error getting notifications:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to load notifications. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -334,6 +382,9 @@ export const createNotification = async (notification: Database['public']['Table
     return data;
   } catch (error) {
     console.error('Error creating notification:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to create notification. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -348,6 +399,9 @@ export const markNotificationAsRead = async (notificationId: string) => {
     if (error) throw error;
   } catch (error) {
     console.error('Error marking notification as read:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to update notification. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -368,6 +422,9 @@ export const updateHelpRequestStatus = async (requestId: string, status: Databas
     return data;
   } catch (error) {
     console.error('Error updating help request status:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to update help request status. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -392,6 +449,9 @@ export const subscribeToHelpRequests = (callback: (payload: any) => void) => {
     )
     .subscribe((status) => {
       console.log('Help requests subscription status:', status);
+      if (status === 'SUBSCRIPTION_ERROR') {
+        console.error('Failed to subscribe to help requests changes');
+      }
     });
 };
 
@@ -415,6 +475,9 @@ export const subscribeToNotifications = (userId: string, callback: (payload: any
     )
     .subscribe((status) => {
       console.log('Notifications subscription status:', status);
+      if (status === 'SUBSCRIPTION_ERROR') {
+        console.error('Failed to subscribe to notifications');
+      }
     });
 };
 
@@ -438,6 +501,9 @@ export const subscribeToHelpResponses = (requestId: string, callback: (payload: 
     )
     .subscribe((status) => {
       console.log('Help responses subscription status:', status);
+      if (status === 'SUBSCRIPTION_ERROR') {
+        console.error('Failed to subscribe to help responses');
+      }
     });
 };
 
@@ -476,6 +542,9 @@ export const getHelpRequestAnalytics = async (userId?: string) => {
     return analytics;
   } catch (error) {
     console.error('Error getting help request analytics:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to load analytics. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -507,6 +576,9 @@ export const batchCreateNotifications = async (notifications: Database['public']
     return data;
   } catch (error) {
     console.error('Error batch creating notifications:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to create notifications. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -545,6 +617,9 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
     return data;
   } catch (error) {
     console.error('Error searching help requests:', error);
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw new Error('Unable to search help requests. Please check your internet connection.');
+    }
     throw error;
   }
 };
@@ -585,6 +660,10 @@ export const uploadProfilePicture = async (userId: string, file: File) => {
         throw new Error('A file with this name already exists. Please try again.');
       }
       
+      if (uploadError.message.includes('fetch')) {
+        throw new Error('Unable to upload image. Please check your internet connection.');
+      }
+      
       throw new Error(`Failed to upload image: ${uploadError.message}`);
     }
     
@@ -606,6 +685,9 @@ export const uploadProfilePicture = async (userId: string, file: File) => {
       
     if (updateError) {
       console.error('Profile update error:', updateError);
+      if (updateError.message.includes('fetch')) {
+        throw new Error('Unable to update profile picture. Please check your internet connection.');
+      }
       throw new Error(`Failed to update profile: ${updateError.message}`);
     }
     
