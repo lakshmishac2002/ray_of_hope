@@ -85,27 +85,11 @@
 }
 
 /* Enhanced dark mode styles for better visibility */
-.dark .text-gray-900 {
-  @apply text-dark-text-primary;
-}
-
-.dark .text-gray-800 {
-  @apply text-dark-text-primary;
-}
-
-.dark .text-gray-700 {
-  @apply text-dark-text-primary;
-}
-
 .dark .text-gray-600 {
   @apply text-dark-text-secondary;
 }
 
 .dark .text-gray-500 {
-  @apply text-dark-text-muted;
-}
-
-.dark .text-gray-400 {
   @apply text-dark-text-muted;
 }
 
@@ -143,36 +127,4 @@
 .dark .backdrop-blur-md,
 .dark .backdrop-blur-lg {
   @apply bg-opacity-80;
-}
-
-/* Enhance interactive elements */
-.dark .hover\:text-gray-900:hover {
-  @apply hover:text-dark-text-primary;
-}
-
-.dark .hover\:text-gray-700:hover {
-  @apply hover:text-dark-text-primary;
-}
-
-.dark .hover\:text-gray-600:hover {
-  @apply hover:text-dark-text-secondary;
-}
-
-/* Enhance form elements */
-.dark input,
-.dark textarea,
-.dark select {
-  @apply bg-dark-bg-tertiary border-dark-border-subtle text-dark-text-primary;
-  @apply placeholder:text-dark-text-disabled;
-  @apply focus:border-dark-interactive-primary focus:ring-dark-interactive-primary/30;
-}
-
-/* Enhance buttons */
-.dark button:not([class*="bg-"]):not([disabled]) {
-  @apply hover:bg-dark-bg-highlight;
-}
-
-/* Enhance links */
-.dark a:not([class*="text-"]):not([class*="bg-"]) {
-  @apply text-dark-interactive-primary hover:text-dark-interactive-primaryHover;
 }
