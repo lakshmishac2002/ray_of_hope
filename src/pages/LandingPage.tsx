@@ -686,11 +686,11 @@ const LandingPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-12 relative">
-        <div className="absolute inset-0 opacity-8">
+        <div className="absolute inset-0 opacity-20">
           <svg className="w-full h-full" viewBox="0 0 1000 1000">
             <defs>
               <pattern id="footerPattern" x="0" y="0" width="50" height="50" patternUnits="userSpaceOnUse">
-                <circle cx="25" cy="25" r="1" fill="white" opacity="0.6"/>
+                <circle cx="25" cy="25" r="1" fill="white" opacity="0.8"/>
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#footerPattern)" />
@@ -708,7 +708,7 @@ const LandingPage: React.FC = () => {
               </p>
             </div>
             <div>
-              <h3 className="font-semibold mb-4">Quick Links</h3>
+              <h3 className="font-semibold mb-4 text-white">Quick Links</h3>
               <ul className="space-y-2 text-gray-400">
                 <li><Link to="/dashboard" className="hover:text-white transition-colors">Help Feed</Link></li>
                 <li><Link to="/request-help" className="hover:text-white transition-colors">Request Help</Link></li>
@@ -716,7 +716,7 @@ const LandingPage: React.FC = () => {
               </ul>
             </div>
             <div>
-              <h3 className="font-semibold mb-4">Support</h3>
+              <h3 className="font-semibold mb-4 text-white">Support</h3>
               <ul className="space-y-2 text-gray-400">
                 <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Safety Guidelines</a></li>
@@ -724,7 +724,7 @@ const LandingPage: React.FC = () => {
               </ul>
             </div>
             <div>
-              <h3 className="font-semibold mb-4">Emergency</h3>
+              <h3 className="font-semibold mb-4 text-white">Emergency</h3>
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
