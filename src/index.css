@@ -85,45 +85,46 @@
 }
 
 /* Enhanced dark mode styles for better visibility */
-.dark {
-  /* Improved contrast for text on darker backgrounds */
-  .text-gray-600 {
-    @apply text-dark-text-secondary;
-  }
-  
-  .text-gray-500 {
-    @apply text-dark-text-muted;
-  }
-  
-  /* Enhance background contrast */
-  .bg-gray-50 {
-    @apply bg-dark-bg-primary;
-  }
-  
-  .bg-gray-100 {
-    @apply bg-dark-bg-secondary;
-  }
-  
-  .bg-white {
-    @apply bg-dark-bg-secondary;
-  }
-  
-  /* Improve border visibility */
-  .border-gray-200 {
-    @apply border-dark-border-subtle;
-  }
-  
-  .border-gray-300 {
-    @apply border-dark-border-strong;
-  }
-  
-  /* Enhance shadows for better depth perception */
-  .shadow-md, .shadow-lg, .shadow-xl {
-    @apply shadow-black/30;
-  }
-  
-  /* Improve backdrop blur contrast */
-  .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg {
-    @apply bg-opacity-80;
-  }
+.dark .text-gray-600 {
+  @apply text-dark-text-secondary;
+}
+
+.dark .text-gray-500 {
+  @apply text-dark-text-muted;
+}
+
+/* Enhance background contrast */
+.dark .bg-gray-50 {
+  @apply bg-dark-bg-primary;
+}
+
+.dark .bg-gray-100 {
+  @apply bg-dark-bg-secondary;
+}
+
+.dark .bg-white {
+  @apply bg-dark-bg-secondary;
+}
+
+/* Improve border visibility */
+.dark .border-gray-200 {
+  @apply border-dark-border-subtle;
+}
+
+.dark .border-gray-300 {
+  @apply border-dark-border-strong;
+}
+
+/* Enhance shadows for better depth perception */
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl {
+  @apply shadow-black/30;
+}
+
+/* Improve backdrop blur contrast */
+.dark .backdrop-blur-sm,
+.dark .backdrop-blur-md,
+.dark .backdrop-blur-lg {
+  @apply bg-opacity-80;
 }
