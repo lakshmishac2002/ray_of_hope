@@ -81,20 +81,39 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         longitude: position.coords.longitude,
       };
       
-      setLocation(newLocation);
-      setError(null);
-      
       // Try to get address from coordinates (reverse geocoding)
       try {
-        // This would typically call a geocoding service
-        // For now, we'll just set a placeholder
-        setLocation(prev => prev ? {
-          ...prev,
-          address: `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`
-        } : null);
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}&zoom=18&addressdetails=1`,
+          { headers: { 'Accept-Language': 'en' } }
+        );
+        
+        if (!response.ok) throw new Error('Failed to fetch address');
+        
+        const data = await response.json();
+        let formattedAddress = data.display_name;
+        
+        // Sometimes we can create a more concise address
+        if (data.address) {
+          const parts = [];
+          if (data.address.road) parts.push(data.address.road);
+          if (data.address.suburb) parts.push(data.address.suburb);
+          if (data.address.city || data.address.town) parts.push(data.address.city || data.address.town);
+          if (data.address.state) parts.push(data.address.state);
+          
+          if (parts.length > 0) {
+            formattedAddress = parts.join(', ');
+          }
+        }
+        
+        newLocation.address = formattedAddress;
       } catch (geocodeError) {
         console.warn('Could not get address from coordinates:', geocodeError);
+        newLocation.address = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
       }
+      
+      setLocation(newLocation);
+      setError(null);
     } catch (error: any) {
       console.error('Location error:', error);
       let errorMessage = 'Unable to retrieve your location';
