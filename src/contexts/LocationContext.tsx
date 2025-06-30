@@ -50,7 +50,7 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const timeout = setTimeout(() => {
           setIsLoading(false);
           reject(new Error('Location request timed out. Please try again or enter your location manually.'));
-        }, 30000); // Increased to 30 seconds timeout
+        }, 60000); // Increased to 60 seconds timeout
         setLocationTimeout(timeout);
       });
 
@@ -61,7 +61,7 @@ export const LocationProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           reject,
           {
             enableHighAccuracy: true,
-            timeout: 30000, // Increased to 30 seconds - matching our manual timeout
+            timeout: 60000, // Increased to 60 seconds - matching our manual timeout
             maximumAge: 300000 // 5 minutes
           }
         );
