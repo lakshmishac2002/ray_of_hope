@@ -741,7 +741,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Enhanced Map Legend - ALWAYS VISIBLE */}
       <div className="absolute bottom-4 right-4 bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-sm rounded-lg shadow-lg p-4 z-[1000] max-w-xs">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-dark-text-primary">
+          <h4 className="text-sm font-semibold text-gray-900 dark:text-black">
             Activity Map
           </h4>
           {getConnectionStatusIcon()}
@@ -749,22 +749,22 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         <div className="space-y-2 text-xs">
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-            <span className="dark:text-dark-text-secondary">Available Helpers ({filteredLocations.filter(l => l.type === 'helper').length})</span>
+            <span className="dark:text-black">Available Helpers ({filteredLocations.filter(l => l.type === 'helper').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-            <span className="dark:text-dark-text-secondary">Critical Requests ({filteredLocations.filter(l => l.urgency === 'critical').length})</span>
+            <span className="dark:text-black">Critical Requests ({filteredLocations.filter(l => l.urgency === 'critical').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-            <span className="dark:text-dark-text-secondary">High Priority ({filteredLocations.filter(l => l.urgency === 'high').length})</span>
+            <span className="dark:text-black">High Priority ({filteredLocations.filter(l => l.urgency === 'high').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-            <span className="dark:text-dark-text-secondary">Medium Priority ({filteredLocations.filter(l => l.urgency === 'medium').length})</span>
+            <span className="dark:text-black">Medium Priority ({filteredLocations.filter(l => l.urgency === 'medium').length})</span>
           </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-dark-border-subtle text-xs text-gray-600 dark:text-dark-text-muted">
+        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-dark-border-subtle text-xs text-gray-600 dark:text-black">
           <p>🇮🇳 Covering all major Indian cities</p>
           <p className="mt-1 flex items-center space-x-1">
             <span>{getConnectionStatusText()}</span>
