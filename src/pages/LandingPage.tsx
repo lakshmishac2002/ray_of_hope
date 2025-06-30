@@ -197,7 +197,7 @@ const LandingPage: React.FC = () => {
                   repeat: Infinity,
                   ease: "easeInOut"
                 }}
-                className="text-xl md:text-2xl text-gray-700 font-medium"
+                className="text-xl md:text-2xl text-gray-700 dark:text-white font-medium"
               >
                 <motion.span
                   animate={{ 
@@ -216,7 +216,7 @@ const LandingPage: React.FC = () => {
             
             <AnimatedText
               text="Connect with helpers in your community during emergencies and times of need. Fast, secure, and always available across India."
-              className="text-xl md:text-2xl mb-8 text-gray-600 max-w-4xl mx-auto leading-relaxed"
+              className="text-xl md:text-2xl mb-8 text-gray-600 dark:text-white max-w-4xl mx-auto leading-relaxed"
               animationType="fadeUp"
               delay={0.6}
             />
@@ -247,7 +247,7 @@ const LandingPage: React.FC = () => {
               >
                 <Link
                   to="/auth"
-                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm bg-white/80"
+                  className="border-2 border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center space-x-2 min-w-[200px] justify-center backdrop-blur-sm bg-white/80 dark:bg-dark-bg-secondary/80"
                 >
                   <Users className="h-6 w-6" />
                   <span>Become a Helper</span>
@@ -273,12 +273,12 @@ const LandingPage: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 1.4 + index * 0.1, duration: 0.5 }}
-                  className="text-center bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100"
+                  className="text-center bg-white/90 dark:bg-dark-bg-secondary/90 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-orange-100 dark:border-dark-border-subtle"
                 >
                   <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
                     {stat.value}
                   </div>
-                  <div className="text-gray-600 font-medium">{stat.label}</div>
+                  <div className="text-gray-600 dark:text-white font-medium">{stat.label}</div>
                 </motion.div>
               ))}
             </motion.div>
@@ -345,12 +345,12 @@ const LandingPage: React.FC = () => {
           <div className="text-center mb-12">
             <AnimatedText
               text="Live Community Activity Across India"
-              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
               animationType="fadeUp"
             />
             <AnimatedText
               text="See real-time help requests and available helpers in your area"
-              className="text-xl text-gray-600 max-w-3xl mx-auto"
+              className="text-xl text-gray-600 dark:text-white max-w-3xl mx-auto"
               animationType="fadeUp"
               delay={0.2}
             />
@@ -364,17 +364,17 @@ const LandingPage: React.FC = () => {
 
       {/* Categories Section */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-50/90 via-blue-50/70 to-orange-50/80"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-50/90 via-blue-50/70 to-orange-50/80 dark:from-dark-bg-primary/90 dark:via-dark-bg-primary/70 dark:to-dark-bg-primary/80"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Get Help When You Need It Most"
-              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
               animationType="fadeUp"
             />
             <AnimatedText
               text="Our platform covers all types of community assistance, from emergency situations to everyday needs across India."
-              className="text-xl text-gray-600 max-w-3xl mx-auto"
+              className="text-xl text-gray-600 dark:text-white max-w-3xl mx-auto"
               animationType="fadeUp"
               delay={0.2}
             />
@@ -393,7 +393,7 @@ const LandingPage: React.FC = () => {
                     y: -10,
                     transition: { duration: 0.2 }
                   }}
-                  className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
+                  className="bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-dark-border-subtle group cursor-pointer"
                 >
                   <Link to={`/category/${category.id}`} className="block">
                     <motion.div
@@ -402,19 +402,19 @@ const LandingPage: React.FC = () => {
                     >
                       <Icon className="h-8 w-8 text-white" />
                     </motion.div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-orange-600 dark:group-hover:text-dark-interactive-primary transition-colors">
                       {category.title}
                     </h3>
-                    <p className="text-gray-600 mb-3">{category.description}</p>
+                    <p className="text-gray-600 dark:text-white mb-3">{category.description}</p>
                     <div className="flex items-center justify-between">
                       <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                        category.urgency === 'Critical' ? 'bg-red-100 text-red-800' :
-                        category.urgency === 'High' ? 'bg-orange-100 text-orange-800' :
-                        'bg-green-100 text-green-800'
+                        category.urgency === 'Critical' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-white' :
+                        category.urgency === 'High' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-white' :
+                        'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-white'
                       }`}>
                         {category.urgency} Priority
                       </span>
-                      <ArrowRight className="h-5 w-5 text-gray-400 group-hover:text-orange-600 transition-colors" />
+                      <ArrowRight className="h-5 w-5 text-gray-400 dark:text-white group-hover:text-orange-600 dark:group-hover:text-dark-interactive-primary transition-colors" />
                     </div>
                   </Link>
                 </motion.div>
@@ -426,17 +426,17 @@ const LandingPage: React.FC = () => {
 
       {/* How It Works */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-orange-50/70"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-orange-50/70 dark:from-dark-bg-primary/70 dark:via-dark-bg-primary/50 dark:to-dark-bg-primary/70"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Help in 3 Simple Steps"
-              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
               animationType="fadeUp"
             />
             <AnimatedText
               text="Getting assistance has never been easier or faster"
-              className="text-xl text-gray-600"
+              className="text-xl text-gray-600 dark:text-white"
               animationType="fadeUp"
               delay={0.2}
             />
@@ -457,15 +457,15 @@ const LandingPage: React.FC = () => {
                 >
                   {step.number}
                 </motion.div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{step.title}</h3>
-                <p className="text-gray-600">{step.description}</p>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{step.title}</h3>
+                <p className="text-gray-600 dark:text-white">{step.description}</p>
                 {index < steps.length - 1 && (
                   <motion.div
                     animate={{ x: [0, 10, 0] }}
                     transition={{ duration: 2, repeat: Infinity }}
                     className="hidden md:block mt-6"
                   >
-                    <ArrowRight className="h-6 w-6 text-gray-400 mx-auto" />
+                    <ArrowRight className="h-6 w-6 text-gray-400 dark:text-white mx-auto" />
                   </motion.div>
                 )}
               </motion.div>
@@ -476,7 +476,7 @@ const LandingPage: React.FC = () => {
 
       {/* Emergency Features */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-orange-50/80 via-yellow-50/60 to-red-50/70"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-orange-50/80 via-yellow-50/60 to-red-50/70 dark:from-dark-bg-primary/80 dark:via-dark-bg-primary/60 dark:to-dark-bg-primary/70"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -486,7 +486,7 @@ const LandingPage: React.FC = () => {
             >
               <AnimatedText
                 text="Built for India's Emergencies"
-                className="text-3xl md:text-4xl font-bold text-gray-900 mb-6"
+                className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-6"
                 animationType="fadeUp"
               />
               <div className="space-y-6">
@@ -519,12 +519,12 @@ const LandingPage: React.FC = () => {
                     transition={{ delay: index * 0.1, duration: 0.6 }}
                     className="flex items-start space-x-4"
                   >
-                    <div className="bg-gradient-to-br from-orange-100 to-yellow-100 p-3 rounded-lg">
-                      <feature.icon className="h-6 w-6 text-orange-600" />
+                    <div className="bg-gradient-to-br from-orange-100 to-yellow-100 dark:from-dark-interactive-primary/30 dark:to-dark-interactive-primary/20 p-3 rounded-lg">
+                      <feature.icon className="h-6 w-6 text-orange-600 dark:text-dark-interactive-primary" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900">{feature.title}</h3>
-                      <p className="text-gray-600">{feature.description}</p>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{feature.title}</h3>
+                      <p className="text-gray-600 dark:text-white">{feature.description}</p>
                     </div>
                   </motion.div>
                 ))}
@@ -535,7 +535,7 @@ const LandingPage: React.FC = () => {
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="bg-gradient-to-br from-orange-50/95 to-yellow-50/95 p-8 rounded-2xl backdrop-blur-sm border border-orange-100 shadow-lg"
+              className="bg-gradient-to-br from-orange-50/95 to-yellow-50/95 dark:from-dark-bg-secondary/95 dark:to-dark-bg-secondary/95 p-8 rounded-2xl backdrop-blur-sm border border-orange-100 dark:border-dark-border-subtle shadow-lg"
             >
               <div className="text-center">
                 <motion.div
@@ -552,12 +552,12 @@ const LandingPage: React.FC = () => {
                 >
                   <AnimatedSunLogo size="lg" className="mx-auto" />
                 </motion.div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-4">Always Here for India</h3>
-                <p className="text-gray-700 mb-6">
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Always Here for India</h3>
+                <p className="text-gray-700 dark:text-white mb-6">
                   Our community of verified helpers is available 24/7 to provide assistance when you need it most, from Kashmir to Kanyakumari.
                 </p>
-                <div className="bg-white/95 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100">
-                  <div className="flex items-center justify-center space-x-2 text-green-600">
+                <div className="bg-white/95 dark:bg-dark-bg-tertiary/95 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100 dark:border-dark-border-subtle">
+                  <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-dark-status-success">
                     <CheckCircle className="h-5 w-5" />
                     <span className="font-medium">99.9% Uptime Guarantee</span>
                   </div>
@@ -575,17 +575,17 @@ const LandingPage: React.FC = () => {
 
       {/* Testimonials */}
       <section className="py-16 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-pink-50/60"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-purple-50/50 to-pink-50/60 dark:from-dark-bg-primary/70 dark:via-dark-bg-primary/50 dark:to-dark-bg-primary/60"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-12">
             <AnimatedText
               text="Stories of Hope from India"
-              className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
+              className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
               animationType="fadeUp"
             />
             <AnimatedText
               text="Real experiences from our community members across the country"
-              className="text-xl text-gray-600"
+              className="text-xl text-gray-600 dark:text-white"
               animationType="fadeUp"
               delay={0.2}
             />
@@ -599,7 +599,7 @@ const LandingPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.2, duration: 0.6 }}
                 whileHover={{ y: -5 }}
-                className="bg-white/95 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-gray-100"
+                className="bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-dark-border-subtle"
               >
                 <div className="flex items-center mb-4">
                   {[...Array(testimonial.rating)].map((_, i) => (
@@ -613,10 +613,10 @@ const LandingPage: React.FC = () => {
                     </motion.div>
                   ))}
                 </div>
-                <p className="text-gray-700 mb-4 italic">"{testimonial.content}"</p>
+                <p className="text-gray-700 dark:text-white mb-4 italic">"{testimonial.content}"</p>
                 <div>
-                  <div className="font-semibold text-gray-900">{testimonial.name}</div>
-                  <div className="text-gray-600 text-sm">{testimonial.role}</div>
+                  <div className="font-semibold text-gray-900 dark:text-white">{testimonial.name}</div>
+                  <div className="text-gray-600 dark:text-white text-sm">{testimonial.role}</div>
                 </div>
               </motion.div>
             ))}
