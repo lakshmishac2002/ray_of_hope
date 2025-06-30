@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
@@ -14,8 +14,19 @@ import { LocationProvider } from './contexts/LocationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
+import { useRealTimeStore } from './lib/realTimeStore';
 
 function App() {
+  // Initialize the real-time store when the app loads
+  const { initialize } = useRealTimeStore();
+  
+  useEffect(() => {
+    // Initialize real-time data synchronization
+    initialize().catch(error => {
+      console.error('Failed to initialize real-time store:', error);
+    });
+  }, [initialize]);
+
   return (
     <ErrorBoundary>
       <ThemeProvider>

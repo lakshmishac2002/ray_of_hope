@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
-import { createHelpRequest } from '../lib/supabase';
+import { RealTimeSync } from '../lib/realTimeSync';
 import Header from '../components/Header';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
@@ -356,8 +356,8 @@ const HelpRequestForm: React.FC = () => {
 
       console.log('Creating help request with data:', helpRequestData);
 
-      // Create the help request in the database
-      const createdRequest = await createHelpRequest(helpRequestData);
+      // Use the real-time sync function to create the request
+      const createdRequest = await RealTimeSync.createHelpRequest(helpRequestData);
       
       console.log('Help request created successfully:', createdRequest);
 

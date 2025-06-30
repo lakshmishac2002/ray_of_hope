@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import { 
   Plus, 
   Filter, 
@@ -14,10 +14,13 @@ import {
   Shield,
   Home,
   Search,
-  RefreshCw
+  RefreshCw,
+  CheckCircle,
+  XCircle
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getHelpRequests, createHelpResponse } from '../lib/supabase';
+import { RealTimeSync } from '../lib/realTimeSync';
+import { useRealTimeHelpRequests } from '../hooks/useRealTimeData';
 import Header from '../components/Header';
 import StatusBadge from '../components/StatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -26,50 +29,38 @@ import AnimatedText from '../components/AnimatedText';
 import AnimatedSunLogo from '../components/AnimatedSunLogo';
 import BackgroundElements from '../components/BackgroundElements';
 
-interface HelpRequest {
-  id: string;
-  title: string;
-  description: string;
-  category: 'emergency' | 'medical' | 'disaster' | 'community';
-  urgency: 'low' | 'medium' | 'high' | 'critical';
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-  location_lat?: number;
-  location_lng?: number;
-  location_address?: string;
-  user_id: string;
-  contact_method: string;
-  is_anonymous: boolean;
-  max_helpers: number;
-  created_at: string;
-  updated_at: string;
-  user_profiles?: {
-    name: string;
-    is_verified: boolean;
-    location?: string;
-  };
-  help_responses?: Array<{
-    id: string;
-    helper_id: string;
-    status: string;
-    user_profiles: {
-      name: string;
-      is_verified: boolean;
-    };
-  }>;
-}
-
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const routerLocation = useRouterLocation();
   
-  const [requests, setRequests] = useState<HelpRequest[]>([]);
-  const [filteredRequests, setFilteredRequests] = useState<HelpRequest[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedUrgency, setSelectedUrgency] = useState<string>('all');
   const [showFilters, setShowFilters] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isActionInProgress, setIsActionInProgress] = useState(false);
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  
+  // Get request ID from URL if present
+  useEffect(() => {
+    const params = new URLSearchParams(routerLocation.search);
+    const requestId = params.get('request');
+    if (requestId) {
+      setSelectedRequestId(requestId);
+    }
+  }, [routerLocation]);
+  
+  // Use the real-time hook to get help requests
+  const { 
+    requests, 
+    isLoading, 
+    error, 
+    refresh 
+  } = useRealTimeHelpRequests({
+    category: selectedCategory !== 'all' ? selectedCategory : undefined,
+    urgency: selectedUrgency !== 'all' ? selectedUrgency : undefined,
+    searchTerm
+  });
 
   const categories = [
     { id: 'all', label: 'All Categories', icon: Heart },
@@ -78,69 +69,6 @@ const Dashboard: React.FC = () => {
     { id: 'disaster', label: 'Disaster', icon: Shield },
     { id: 'community', label: 'Community', icon: Home }
   ];
-
-  useEffect(() => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-
-    loadHelpRequests();
-  }, [user, navigate]);
-
-  useEffect(() => {
-    // Filter requests based on search and filters
-    let filtered = requests;
-
-    if (searchTerm) {
-      filtered = filtered.filter(request =>
-        request.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        request.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        request.location_address?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(request => request.category === selectedCategory);
-    }
-
-    if (selectedUrgency !== 'all') {
-      filtered = filtered.filter(request => request.urgency === selectedUrgency);
-    }
-
-    // Sort by urgency and time
-    filtered.sort((a, b) => {
-      const urgencyOrder = { critical: 4, high: 3, medium: 2, low: 1 };
-      if (urgencyOrder[a.urgency] !== urgencyOrder[b.urgency]) {
-        return urgencyOrder[b.urgency] - urgencyOrder[a.urgency];
-      }
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-
-    setFilteredRequests(filtered);
-  }, [requests, searchTerm, selectedCategory, selectedUrgency]);
-
-  const loadHelpRequests = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      
-      console.log('Loading help requests...');
-      
-      const data = await getHelpRequests({
-        status: undefined, // Get all statuses
-        limit: 50
-      });
-      
-      console.log('Loaded help requests:', data);
-      setRequests(data || []);
-    } catch (err: any) {
-      console.error('Error loading help requests:', err);
-      setError(err.message || 'Failed to load help requests');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const getCategoryIcon = (category: string) => {
     const categoryMap = {
@@ -210,6 +138,7 @@ const Dashboard: React.FC = () => {
     }
 
     try {
+      setIsActionInProgress(true);
       console.log('Offering help for request:', requestId);
       
       const responseData = {
@@ -219,13 +148,11 @@ const Dashboard: React.FC = () => {
         status: 'pending'
       };
 
-      const response = await createHelpResponse(responseData);
+      // Use the real-time sync function to create the response
+      const response = await RealTimeSync.createHelpResponse(responseData);
       console.log('Help response created:', response);
       
       alert('✅ Your offer to help has been sent! The requester will be notified and can contact you through the app.');
-      
-      // Refresh the requests to show updated helper count
-      await loadHelpRequests();
     } catch (error: any) {
       console.error('Error offering help:', error);
       
@@ -238,16 +165,71 @@ const Dashboard: React.FC = () => {
       }
       
       alert(`❌ ${errorMessage}`);
+    } finally {
+      setIsActionInProgress(false);
+    }
+  };
+
+  const handleCompleteRequest = async (requestId: string) => {
+    if (!user) {
+      alert('Please sign in to complete this request');
+      return;
+    }
+
+    try {
+      setIsActionInProgress(true);
+      console.log('Completing request:', requestId);
+      
+      // Use the real-time sync function to complete the request
+      const result = await RealTimeSync.completeHelpRequest(
+        requestId, 
+        user.id, 
+        'Request completed successfully'
+      );
+      
+      console.log('Request completed:', result);
+      alert('✅ Request marked as completed! All helpers have been notified.');
+    } catch (error: any) {
+      console.error('Error completing request:', error);
+      alert(`❌ Failed to complete request: ${error.message}`);
+    } finally {
+      setIsActionInProgress(false);
+    }
+  };
+
+  const handleCancelRequest = async (requestId: string) => {
+    if (!user) {
+      alert('Please sign in to cancel this request');
+      return;
+    }
+
+    const reason = prompt('Please provide a reason for cancellation:');
+    if (reason === null) return; // User clicked cancel on prompt
+
+    try {
+      setIsActionInProgress(true);
+      console.log('Cancelling request:', requestId);
+      
+      // Use the real-time sync function to cancel the request
+      const result = await RealTimeSync.cancelHelpRequest(
+        requestId, 
+        user.id, 
+        reason
+      );
+      
+      console.log('Request cancelled:', result);
+      alert('✅ Request has been cancelled. All helpers have been notified.');
+    } catch (error: any) {
+      console.error('Error cancelling request:', error);
+      alert(`❌ Failed to cancel request: ${error.message}`);
+    } finally {
+      setIsActionInProgress(false);
     }
   };
 
   const handleContactRequester = (requestId: string) => {
     // In real app, this would open chat or call
     alert('💬 Opening communication with requester... (Feature coming soon)');
-  };
-
-  const refreshFeed = async () => {
-    await loadHelpRequests();
   };
 
   if (!user) {
@@ -311,7 +293,7 @@ const Dashboard: React.FC = () => {
                 {/* Stats Bar */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
-                    <div className="text-3xl font-bold text-orange-600">{filteredRequests.length}</div>
+                    <div className="text-3xl font-bold text-orange-600">{requests.length}</div>
                     <div className="text-gray-600 font-medium">Active Requests</div>
                   </div>
                   <div className="text-center bg-white/90 rounded-2xl p-4 shadow-sm">
@@ -342,12 +324,12 @@ const Dashboard: React.FC = () => {
                   delay={0.7}
                 />
                 <p className="text-gray-600 mt-1 text-lg">
-                  {filteredRequests.length} requests in your area • Real-time updates
+                  {requests.length} requests in your area • Real-time updates
                 </p>
               </div>
               <div className="flex items-center space-x-4 mt-4 md:mt-0">
                 <button
-                  onClick={refreshFeed}
+                  onClick={refresh}
                   className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
                   disabled={isLoading}
                 >
@@ -445,7 +427,7 @@ const Dashboard: React.FC = () => {
                     <span className="text-red-800">{error}</span>
                   </div>
                   <button
-                    onClick={loadHelpRequests}
+                    onClick={refresh}
                     className="mt-2 text-red-600 hover:text-red-700 underline"
                   >
                     Try again
@@ -453,11 +435,11 @@ const Dashboard: React.FC = () => {
                 </div>
               )}
 
-              {isLoading ? (
+              {isLoading && requests.length === 0 ? (
                 <div className="flex justify-center items-center h-64">
                   <LoadingSpinner size="lg" />
                 </div>
-              ) : filteredRequests.length === 0 ? (
+              ) : requests.length === 0 ? (
                 <ViewportAnimation animationType="fadeUp" delay={0.6}>
                   <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-12 text-center border border-gray-100">
                     <Heart className="h-16 w-16 text-gray-300 mx-auto mb-4" />
@@ -479,7 +461,7 @@ const Dashboard: React.FC = () => {
                 </ViewportAnimation>
               ) : (
                 <div className="space-y-6">
-                  {filteredRequests.map((request, index) => {
+                  {requests.map((request, index) => {
                     const CategoryIcon = getCategoryIcon(request.category);
                     const categoryColor = getCategoryColor(request.category);
                     const helpersCount = request.help_responses?.length || 0;
@@ -492,7 +474,9 @@ const Dashboard: React.FC = () => {
                         animationType="fadeUp"
                         delay={0.6 + index * 0.1}
                       >
-                        <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow border border-gray-100">
+                        <div className={`bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow border border-gray-100 ${
+                          selectedRequestId === request.id ? 'ring-2 ring-orange-500' : ''
+                        }`}>
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex items-start space-x-4">
                               <div className={`${categoryColor} p-3 rounded-xl`}>
@@ -554,7 +538,26 @@ const Dashboard: React.FC = () => {
                             </div>
                             
                             <div className="flex items-center space-x-3">
-                              {!isMyRequest && (
+                              {isMyRequest ? (
+                                <>
+                                  <button
+                                    onClick={() => handleCompleteRequest(request.id)}
+                                    disabled={isActionInProgress || request.status === 'completed'}
+                                    className="flex items-center space-x-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <CheckCircle className="h-4 w-4" />
+                                    <span>Complete</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleCancelRequest(request.id)}
+                                    disabled={isActionInProgress || request.status === 'cancelled' || request.status === 'completed'}
+                                    className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                    <span>Cancel</span>
+                                  </button>
+                                </>
+                              ) : (
                                 <>
                                   <button
                                     onClick={() => handleContactRequester(request.id)}
@@ -565,7 +568,13 @@ const Dashboard: React.FC = () => {
                                   </button>
                                   <button
                                     onClick={() => handleOfferHelp(request.id)}
-                                    disabled={helpersCount >= request.max_helpers || hasOfferedHelp}
+                                    disabled={
+                                      isActionInProgress || 
+                                      helpersCount >= request.max_helpers || 
+                                      hasOfferedHelp ||
+                                      request.status === 'completed' ||
+                                      request.status === 'cancelled'
+                                    }
                                     className="flex items-center space-x-2 px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     <Heart className="h-4 w-4" />
@@ -575,9 +584,6 @@ const Dashboard: React.FC = () => {
                                     </span>
                                   </button>
                                 </>
-                              )}
-                              {isMyRequest && (
-                                <span className="text-sm text-blue-600 font-medium">Your Request</span>
                               )}
                             </div>
                           </div>
