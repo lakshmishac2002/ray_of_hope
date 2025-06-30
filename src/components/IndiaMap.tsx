@@ -479,7 +479,7 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span className="dark:text-dark-text-secondary">Low Volume (<200)</span>
+            <span className="dark:text-dark-text-secondary">Low Volume (&lt;200)</span>
           </div>
         </div>
       </div>
