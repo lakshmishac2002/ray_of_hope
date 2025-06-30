@@ -84,12 +84,12 @@ export default {
             elevated: '#3D3D3D', // Elevated components
             highlight: '#474747', // Highlighted areas
           },
-          // Text colors with higher contrast
+          // Text colors with higher contrast - changed to black
           text: {
-            primary: '#FFFFFF', // Primary text (white)
-            secondary: '#E0E0E0', // Secondary text (lighter gray for better visibility)
-            muted: '#B8B8B8', // Muted text (brighter for readability)
-            disabled: '#8A8A8A', // Disabled text (brighter)
+            primary: '#000000', // Primary text (black)
+            secondary: '#000000', // Secondary text (black)
+            muted: '#000000', // Muted text (black)
+            disabled: '#000000', // Disabled text (black)
           },
           // Interactive elements with higher brightness
           interactive: {
