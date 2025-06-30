@@ -28,11 +28,11 @@ function App() {
   }, [initialize]);
 
   return (
-    <ErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
-          <LocationProvider>
-            <Router>
+    <ThemeProvider>
+      <AuthProvider>
+        <LocationProvider>
+          <Router>
+            <ErrorBoundary>
               <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
                 <Routes>
                   <Route path="/" element={
@@ -92,11 +92,11 @@ function App() {
                   } />
                 </Routes>
               </div>
-            </Router>
-          </LocationProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+            </ErrorBoundary>
+          </Router>
+        </LocationProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

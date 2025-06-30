@@ -23,52 +23,69 @@ if (hasValidCredentials && supabaseUrl) {
 }
 
 // Create a mock client for development when credentials are not available
-const createMockClient = () => ({
-  auth: {
-    getUser: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
-    signUp: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
-    signInWithPassword: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
-    signOut: async () => ({ error: new Error('Supabase not configured') }),
-  },
-  from: () => ({
+const createMockClient = () => {
+  const mockQueryBuilder = {
+    eq: () => mockQueryBuilder,
+    in: () => mockQueryBuilder,
+    not: () => mockQueryBuilder,
+    order: () => mockQueryBuilder,
+    limit: () => mockQueryBuilder,
+    maybeSingle: async () => ({ data: null, error: new Error('Supabase not configured') }),
+    single: async () => ({ data: null, error: new Error('Supabase not configured') }),
+    then: async () => ({ data: [], error: new Error('Supabase not configured') }),
+  };
+
+  const mockInsertBuilder = {
     select: () => ({
-      eq: () => ({
-        maybeSingle: async () => ({ data: null, error: new Error('Supabase not configured') }),
-        single: async () => ({ data: null, error: new Error('Supabase not configured') }),
-      }),
-      in: () => ({
-        not: () => ({
-          order: () => ({ data: [], error: new Error('Supabase not configured') }),
-        }),
-      }),
-      order: async () => ({ data: [], error: new Error('Supabase not configured') }),
+      single: async () => ({ data: null, error: new Error('Supabase not configured') }),
+      then: async () => ({ data: [], error: new Error('Supabase not configured') }),
     }),
-    insert: () => ({
+  };
+
+  const mockUpdateBuilder = {
+    eq: () => ({
       select: () => ({
         single: async () => ({ data: null, error: new Error('Supabase not configured') }),
       }),
     }),
-    update: () => ({
-      eq: () => ({
-        select: () => ({
-          single: async () => ({ data: null, error: new Error('Supabase not configured') }),
-        }),
+  };
+
+  return {
+    auth: {
+      getUser: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+      signUp: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+      signInWithPassword: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+      signOut: async () => ({ error: new Error('Supabase not configured') }),
+      onAuthStateChange: (callback: any) => {
+        // Return a mock subscription object
+        return {
+          data: {
+            subscription: {
+              unsubscribe: () => {},
+            },
+          },
+        };
+      },
+    },
+    from: () => ({
+      select: () => mockQueryBuilder,
+      insert: () => mockInsertBuilder,
+      update: () => mockUpdateBuilder,
+    }),
+    channel: () => ({
+      on: () => ({
+        subscribe: () => {},
       }),
     }),
-  }),
-  channel: () => ({
-    on: () => ({
-      subscribe: () => {},
-    }),
-  }),
-  removeChannel: () => {},
-  storage: {
-    from: () => ({
-      upload: async () => ({ error: new Error('Supabase not configured') }),
-      getPublicUrl: () => ({ data: { publicUrl: '' } }),
-    }),
-  },
-});
+    removeChannel: () => {},
+    storage: {
+      from: () => ({
+        upload: async () => ({ error: new Error('Supabase not configured') }),
+        getPublicUrl: () => ({ data: { publicUrl: '' } }),
+      }),
+    },
+  };
+};
 
 export const supabase = hasValidCredentials 
   ? createClient(supabaseUrl!, supabaseAnonKey!, {
