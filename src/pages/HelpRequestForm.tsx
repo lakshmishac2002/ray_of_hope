@@ -13,11 +13,13 @@ import {
   X,
   Clock,
   Phone,
-  Loader
+  Loader,
+  CheckCircle,
+  RefreshCw
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
-import { RealTimeSync } from '../lib/realTimeSync';
+import { createHelpRequest } from '../lib/supabase';
 import Header from '../components/Header';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ViewportAnimation from '../components/ViewportAnimation';
@@ -32,29 +34,24 @@ interface HelpRequest {
     latitude: number;
     longitude: number;
     address: string;
+    accuracy?: number;
+    source?: 'cache' | 'low-accuracy' | 'high-accuracy' | 'manual';
+    timestamp?: number;
   } | null;
   attachments: File[];
   contactMethod: 'app' | 'phone' | 'both';
   isAnonymous: boolean;
 }
 
-interface CachedLocation {
-  latitude: number;
-  longitude: number;
-  address: string;
-  timestamp: number;
-  accuracy: number;
-}
-
-const LOCATION_CACHE_KEY = 'ray-of-hope-cached-location';
-const LOCATION_CACHE_EXPIRY = 15 * 60 * 1000; // 15 minutes in milliseconds
-const LOW_ACCURACY_TIMEOUT = 3000; // 3 seconds for low accuracy
-const HIGH_ACCURACY_TIMEOUT = 10000; // 10 seconds for high accuracy
+// Cache key for storing location in localStorage
+const LOCATION_CACHE_KEY = 'ray-of-hope-location-cache';
+// Cache expiry time (15 minutes in milliseconds)
+const LOCATION_CACHE_EXPIRY = 15 * 60 * 1000;
 
 const HelpRequestForm: React.FC = () => {
   const navigate = useNavigate();
   const { user, guestAccess } = useAuth();
-  const { location, requestLocation, isLoading: locationLoading, error: locationError } = useLocation();
+  const { location, requestLocation, isLoading: contextLocationLoading, error: contextLocationError } = useLocation();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -62,10 +59,11 @@ const HelpRequestForm: React.FC = () => {
   const [locationPermissionRequested, setLocationPermissionRequested] = useState(false);
   const [locationFetchAttempts, setLocationFetchAttempts] = useState(0);
   const [manualLocationInput, setManualLocationInput] = useState('');
-  const [directLocationLoading, setDirectLocationLoading] = useState(false);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [isHighAccuracyFetching, setIsHighAccuracyFetching] = useState(false);
+  const [locationSource, setLocationSource] = useState<'cache' | 'low-accuracy' | 'high-accuracy' | 'manual' | null>(null);
   const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
-  const [isUsingCachedLocation, setIsUsingCachedLocation] = useState(false);
-  const [geocodingInProgress, setGeocodingInProgress] = useState(false);
   const locationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const highAccuracyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
@@ -129,66 +127,81 @@ const HelpRequestForm: React.FC = () => {
     }
   }, [user, navigate, guestAccess]);
 
-  // Load cached location on component mount
+  // Check for cached location on component mount
   useEffect(() => {
-    const loadCachedLocation = () => {
+    const cachedLocationJson = localStorage.getItem(LOCATION_CACHE_KEY);
+    if (cachedLocationJson) {
       try {
-        const cachedLocationJson = localStorage.getItem(LOCATION_CACHE_KEY);
-        if (cachedLocationJson) {
-          const cachedLocation: CachedLocation = JSON.parse(cachedLocationJson);
+        const cachedLocation = JSON.parse(cachedLocationJson);
+        
+        // Check if the cache is still valid (not expired)
+        if (cachedLocation.timestamp && 
+            Date.now() - cachedLocation.timestamp < LOCATION_CACHE_EXPIRY) {
           
-          // Check if cache is still valid (not expired)
-          const now = Date.now();
-          if (now - cachedLocation.timestamp < LOCATION_CACHE_EXPIRY) {
-            console.log('Using cached location:', cachedLocation);
-            setFormData(prev => ({
-              ...prev,
-              location: {
-                latitude: cachedLocation.latitude,
-                longitude: cachedLocation.longitude,
-                address: cachedLocation.address
-              }
-            }));
-            setLocationAccuracy(cachedLocation.accuracy);
-            setIsUsingCachedLocation(true);
-            return true;
-          } else {
-            console.log('Cached location expired, fetching new location');
-            localStorage.removeItem(LOCATION_CACHE_KEY);
-          }
+          console.log('Using cached location:', cachedLocation);
+          
+          // Use the cached location
+          setFormData(prev => ({
+            ...prev,
+            location: {
+              latitude: cachedLocation.latitude,
+              longitude: cachedLocation.longitude,
+              address: cachedLocation.address,
+              accuracy: cachedLocation.accuracy,
+              source: 'cache',
+              timestamp: cachedLocation.timestamp
+            }
+          }));
+          
+          setLocationSource('cache');
+          setLocationAccuracy(cachedLocation.accuracy || null);
+        } else {
+          // Cache expired, remove it
+          localStorage.removeItem(LOCATION_CACHE_KEY);
         }
-        return false;
       } catch (error) {
-        console.error('Error loading cached location:', error);
-        return false;
+        console.error('Error parsing cached location:', error);
+        localStorage.removeItem(LOCATION_CACHE_KEY);
       }
-    };
+    }
+  }, []);
 
-    // Try to load cached location first
-    const hasCachedLocation = loadCachedLocation();
-    
-    // If no cached location and not already requested, request location
-    if (!hasCachedLocation && !locationPermissionRequested && locationFetchAttempts < 1) {
+  // Auto-request location when component mounts if no cached location
+  useEffect(() => {
+    if (!locationPermissionRequested && 
+        locationFetchAttempts < 2 && 
+        !formData.location) {
       handleLocationRequest();
       setLocationPermissionRequested(true);
     }
-  }, [locationPermissionRequested, locationFetchAttempts]);
+  }, [locationPermissionRequested, locationFetchAttempts, formData.location]);
 
   // Update form location when location context changes
   useEffect(() => {
-    if (location) {
+    if (location && contextLocationLoading === false) {
       setFormData(prev => ({
         ...prev,
         location: {
           latitude: location.latitude,
           longitude: location.longitude,
-          address: location.address || 'Current Location'
+          address: location.address || 'Current Location',
+          source: locationSource || 'high-accuracy',
+          accuracy: locationAccuracy,
+          timestamp: Date.now()
         }
       }));
     }
-  }, [location]);
+  }, [location, contextLocationLoading, locationSource, locationAccuracy]);
 
-  // Cleanup timeouts on unmount
+  // Handle location errors from context
+  useEffect(() => {
+    if (contextLocationError) {
+      setLocationError(contextLocationError);
+      setIsLoadingLocation(false);
+    }
+  }, [contextLocationError]);
+
+  // Clean up timeouts on unmount
   useEffect(() => {
     return () => {
       if (locationTimeoutRef.current) {
@@ -200,182 +213,279 @@ const HelpRequestForm: React.FC = () => {
     };
   }, []);
 
-  // Progressive enhancement for geolocation
-  const getLocationWithProgressiveEnhancement = () => {
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser');
-      return;
-    }
-
-    setDirectLocationLoading(true);
-    setLocationFetchAttempts(prev => prev + 1);
-    
-    // First try with low accuracy for quick response
-    navigator.geolocation.getCurrentPosition(
-      // Success callback for low accuracy
-      async (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        const accuracy = position.coords.accuracy;
-        
-        console.log('Low accuracy position obtained:', { lat, lng, accuracy });
-        
-        // Save the low accuracy position immediately
-        const initialLocation = {
-          latitude: lat,
-          longitude: lng,
-          address: `${lat.toFixed(6)}, ${lng.toFixed(6)}`
-        };
-        
-        setFormData(prev => ({
-          ...prev,
-          location: initialLocation
-        }));
-        
-        setLocationAccuracy(accuracy);
-        
-        // Start geocoding to get address
-        getAddressFromCoordinates(lat, lng);
-        
-        // Try to get higher accuracy in the background
-        highAccuracyTimeoutRef.current = setTimeout(() => {
-          navigator.geolocation.getCurrentPosition(
-            // Success callback for high accuracy
-            async (highAccuracyPosition) => {
-              const highLat = highAccuracyPosition.coords.latitude;
-              const highLng = highAccuracyPosition.coords.longitude;
-              const highAccuracy = highAccuracyPosition.coords.accuracy;
-              
-              console.log('High accuracy position obtained:', { highLat, highLng, highAccuracy });
-              
-              // Only update if accuracy is better
-              if (highAccuracy < accuracy) {
-                const betterLocation = {
-                  latitude: highLat,
-                  longitude: highLng,
-                  address: formData.location?.address || `${highLat.toFixed(6)}, ${highLng.toFixed(6)}`
-                };
-                
-                setFormData(prev => ({
-                  ...prev,
-                  location: betterLocation
-                }));
-                
-                setLocationAccuracy(highAccuracy);
-                
-                // Update address if it's significantly different
-                const distance = calculateDistance(lat, lng, highLat, highLng);
-                if (distance > 0.1) { // If more than 100m difference
-                  getAddressFromCoordinates(highLat, highLng);
-                }
-                
-                // Cache the high accuracy location
-                cacheLocation(highLat, highLng, betterLocation.address, highAccuracy);
-              }
-            },
-            // Error callback for high accuracy - just keep the low accuracy result
-            (error) => {
-              console.log('High accuracy position failed, keeping low accuracy:', error);
-              // Still cache the low accuracy location
-              if (formData.location) {
-                cacheLocation(
-                  formData.location.latitude, 
-                  formData.location.longitude, 
-                  formData.location.address, 
-                  accuracy
-                );
-              }
-            },
-            { 
-              enableHighAccuracy: true, 
-              timeout: HIGH_ACCURACY_TIMEOUT,
-              maximumAge: 0
-            }
-          );
-        }, LOW_ACCURACY_TIMEOUT);
-      },
-      // Error callback for low accuracy
-      (error) => {
-        console.error('Error getting location:', error);
-        handleLocationError(error);
-        setDirectLocationLoading(false);
-      },
-      { 
-        enableHighAccuracy: false, 
-        timeout: LOW_ACCURACY_TIMEOUT,
-        maximumAge: 60000 // Accept positions up to 1 minute old for quick response
+  // Optimized location request with progressive enhancement
+  const handleLocationRequest = async () => {
+    try {
+      setLocationFetchAttempts(prev => prev + 1);
+      setIsLoadingLocation(true);
+      setLocationError(null);
+      
+      // Clear any existing timeouts
+      if (locationTimeoutRef.current) {
+        clearTimeout(locationTimeoutRef.current);
       }
-    );
-  };
-
-  // Calculate distance between two points using Haversine formula
-  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-    const R = 6371; // Radius of the earth in km
-    const dLat = deg2rad(lat2 - lat1);
-    const dLon = deg2rad(lon2 - lon1);
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2); 
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-    const distance = R * c; // Distance in km
-    return distance;
-  };
-  
-  const deg2rad = (deg: number): number => {
-    return deg * (Math.PI/180);
-  };
-
-  // Cache location for future use
-  const cacheLocation = (latitude: number, longitude: number, address: string, accuracy: number) => {
-    try {
-      const locationToCache: CachedLocation = {
-        latitude,
-        longitude,
-        address,
-        timestamp: Date.now(),
-        accuracy
-      };
+      if (highAccuracyTimeoutRef.current) {
+        clearTimeout(highAccuracyTimeoutRef.current);
+      }
       
-      localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(locationToCache));
-      console.log('Location cached successfully:', locationToCache);
-    } catch (error) {
-      console.error('Error caching location:', error);
+      // First try to get a quick, low-accuracy location
+      await getQuickLocation();
+      
+      // Then try to get a high-accuracy location
+      await getHighAccuracyLocation();
+    } catch (error: any) {
+      console.error('Location request failed:', error);
+      setLocationError(error.message || 'Failed to get your location');
+      setIsLoadingLocation(false);
     }
   };
 
-  // Get address from coordinates using OpenStreetMap's Nominatim service
-  const getAddressFromCoordinates = async (latitude: number, longitude: number) => {
+  // Get a quick, low-accuracy location first
+  const getQuickLocation = async (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation is not supported by this browser'));
+        return;
+      }
+      
+      // Set a short timeout for the quick location
+      const timeoutPromise = new Promise<GeolocationPosition>((_, timeoutReject) => {
+        locationTimeoutRef.current = setTimeout(() => {
+          console.log('Quick location request timed out');
+          timeoutReject(new Error('Quick location request timed out'));
+        }, 3000); // 3 second timeout for quick location
+      });
+      
+      // Request position with low accuracy requirements
+      const positionPromise = new Promise<GeolocationPosition>((posResolve, posReject) => {
+        navigator.geolocation.getCurrentPosition(
+          posResolve,
+          posReject,
+          {
+            enableHighAccuracy: false, // Low accuracy for speed
+            timeout: 3000,
+            maximumAge: 300000 // 5 minutes
+          }
+        );
+      });
+      
+      // Race between timeout and position request
+      Promise.race([positionPromise, timeoutPromise])
+        .then((position: GeolocationPosition) => {
+          // Clear the timeout
+          if (locationTimeoutRef.current) {
+            clearTimeout(locationTimeoutRef.current);
+            locationTimeoutRef.current = null;
+          }
+          
+          console.log('Got quick location:', position.coords);
+          
+          // Update the form with the low-accuracy location
+          const newLocation = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            address: `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`,
+            accuracy: position.coords.accuracy,
+            source: 'low-accuracy' as const,
+            timestamp: Date.now()
+          };
+          
+          setFormData(prev => ({
+            ...prev,
+            location: newLocation
+          }));
+          
+          setLocationSource('low-accuracy');
+          setLocationAccuracy(position.coords.accuracy);
+          
+          // Try to get address from coordinates
+          reverseGeocode(position.coords.latitude, position.coords.longitude)
+            .then(address => {
+              if (address) {
+                setFormData(prev => prev.location ? {
+                  ...prev,
+                  location: {
+                    ...prev.location,
+                    address
+                  }
+                } : prev);
+              }
+            })
+            .catch(error => {
+              console.warn('Reverse geocoding failed:', error);
+            });
+          
+          resolve();
+        })
+        .catch(error => {
+          console.warn('Quick location request failed:', error);
+          // Don't reject here, we'll try high accuracy next
+          resolve();
+        });
+    });
+  };
+
+  // Get a high-accuracy location after the quick one
+  const getHighAccuracyLocation = async (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation is not supported by this browser'));
+        return;
+      }
+      
+      setIsHighAccuracyFetching(true);
+      
+      // Set a longer timeout for the high-accuracy location
+      const timeoutPromise = new Promise<GeolocationPosition>((_, timeoutReject) => {
+        highAccuracyTimeoutRef.current = setTimeout(() => {
+          console.log('High-accuracy location request timed out');
+          setIsHighAccuracyFetching(false);
+          // This is not a critical error if we already have a low-accuracy location
+          if (!formData.location) {
+            timeoutReject(new Error('Location request timed out. Please try again or enter your location manually.'));
+          } else {
+            // We already have a location, so just resolve
+            resolve();
+          }
+        }, 10000); // 10 second timeout for high-accuracy
+      });
+      
+      // Request position with high accuracy
+      const positionPromise = new Promise<GeolocationPosition>((posResolve, posReject) => {
+        navigator.geolocation.getCurrentPosition(
+          posResolve,
+          posReject,
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0 // No cache for high accuracy
+          }
+        );
+      });
+      
+      // Race between timeout and position request
+      Promise.race([positionPromise, timeoutPromise])
+        .then((position: GeolocationPosition) => {
+          // Clear the timeout
+          if (highAccuracyTimeoutRef.current) {
+            clearTimeout(highAccuracyTimeoutRef.current);
+            highAccuracyTimeoutRef.current = null;
+          }
+          
+          console.log('Got high-accuracy location:', position.coords);
+          
+          // Only update if this location is significantly better than what we have
+          const shouldUpdate = !formData.location || 
+                              !formData.location.accuracy || 
+                              position.coords.accuracy < formData.location.accuracy;
+          
+          if (shouldUpdate) {
+            // Update the form with the high-accuracy location
+            const newLocation = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              address: formData.location?.address || `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`,
+              accuracy: position.coords.accuracy,
+              source: 'high-accuracy' as const,
+              timestamp: Date.now()
+            };
+            
+            setFormData(prev => ({
+              ...prev,
+              location: newLocation
+            }));
+            
+            setLocationSource('high-accuracy');
+            setLocationAccuracy(position.coords.accuracy);
+            
+            // Cache the location
+            localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              address: newLocation.address,
+              accuracy: position.coords.accuracy,
+              timestamp: Date.now()
+            }));
+            
+            // Try to get address from coordinates if we don't have one yet
+            if (!formData.location?.address || formData.location.address.includes(',')) {
+              reverseGeocode(position.coords.latitude, position.coords.longitude)
+                .then(address => {
+                  if (address) {
+                    const updatedLocation = {
+                      ...newLocation,
+                      address
+                    };
+                    
+                    setFormData(prev => ({
+                      ...prev,
+                      location: updatedLocation
+                    }));
+                    
+                    // Update the cache with the address
+                    localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify({
+                      latitude: position.coords.latitude,
+                      longitude: position.coords.longitude,
+                      address,
+                      accuracy: position.coords.accuracy,
+                      timestamp: Date.now()
+                    }));
+                  }
+                })
+                .catch(error => {
+                  console.warn('Reverse geocoding failed:', error);
+                });
+            }
+          }
+          
+          setIsHighAccuracyFetching(false);
+          setIsLoadingLocation(false);
+          resolve();
+        })
+        .catch(error => {
+          console.warn('High-accuracy location request failed:', error);
+          setIsHighAccuracyFetching(false);
+          
+          // If we already have a location, this is not a critical error
+          if (formData.location) {
+            setIsLoadingLocation(false);
+            resolve();
+          } else {
+            setLocationError(getLocationErrorMessage(error));
+            setIsLoadingLocation(false);
+            reject(error);
+          }
+        });
+    });
+  };
+
+  // Convert coordinates to address using OpenStreetMap Nominatim
+  const reverseGeocode = async (latitude: number, longitude: number): Promise<string | null> => {
     try {
-      setGeocodingInProgress(true);
-      
-      // Add a small random offset to prevent rate limiting issues
-      const randomOffset = (Math.random() - 0.5) * 0.0001; // ~10m offset
-      const lat = latitude + randomOffset;
-      const lng = longitude + randomOffset;
-      
-      console.log('Fetching address for coordinates:', { lat, lng });
+      // Add small random offsets to prevent rate limiting (within 10 meters)
+      const latOffset = (Math.random() - 0.5) * 0.0002; // ~10m
+      const lngOffset = (Math.random() - 0.5) * 0.0002; // ~10m
       
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude + latOffset}&lon=${longitude + lngOffset}&zoom=18&addressdetails=1`,
         { 
           headers: { 
             'Accept-Language': 'en',
-            'User-Agent': 'RayOfHopeApp/1.0' // Identify our app to be good citizens
+            'User-Agent': 'RayOfHopeApp/1.0'
           }
         }
       );
       
       if (!response.ok) {
-        throw new Error(`Failed to fetch address: ${response.status} ${response.statusText}`);
+        throw new Error(`Geocoding failed with status: ${response.status}`);
       }
       
       const data = await response.json();
-      console.log('Geocoding response:', data);
       
+      // Format the address in a user-friendly way
       let formattedAddress = data.display_name;
       
-      // Create a more concise address
+      // Sometimes we can create a more concise address
       if (data.address) {
         const parts = [];
         if (data.address.road) parts.push(data.address.road);
@@ -388,105 +498,28 @@ const HelpRequestForm: React.FC = () => {
         }
       }
       
-      console.log('Formatted address:', formattedAddress);
-      
-      // Update form data with the address
-      setFormData(prev => {
-        if (prev.location) {
-          const updatedLocation = {
-            ...prev.location,
-            address: formattedAddress
-          };
-          
-          // Cache the location with the resolved address
-          if (locationAccuracy !== null) {
-            cacheLocation(
-              updatedLocation.latitude, 
-              updatedLocation.longitude, 
-              formattedAddress, 
-              locationAccuracy
-            );
-          }
-          
-          return {
-            ...prev,
-            location: updatedLocation
-          };
-        }
-        return prev;
-      });
+      return formattedAddress;
     } catch (error) {
-      console.error('Error fetching address:', error);
-      // Keep the coordinates as the address if geocoding fails
-      if (formData.location) {
-        const fallbackAddress = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-        setFormData(prev => ({
-          ...prev,
-          location: {
-            ...prev.location!,
-            address: fallbackAddress
-          }
-        }));
-        
-        // Still cache the location with coordinates as address
-        if (locationAccuracy !== null) {
-          cacheLocation(latitude, longitude, fallbackAddress, locationAccuracy);
-        }
-      }
-    } finally {
-      setGeocodingInProgress(false);
+      console.error('Reverse geocoding error:', error);
+      return null;
     }
   };
 
-  // Handle location errors with user-friendly messages
-  const handleLocationError = (error: GeolocationPositionError) => {
-    let errorMessage = 'Unable to retrieve your location';
+  // Get a user-friendly error message based on the error
+  const getLocationErrorMessage = (error: any): string => {
+    if (!error) return 'Unknown location error';
     
-    switch (error.code) {
-      case error.PERMISSION_DENIED:
-        errorMessage = 'Location access denied. Please enable location permissions in your browser settings or enter your location manually.';
-        break;
-      case error.POSITION_UNAVAILABLE:
-        errorMessage = 'Location information is unavailable. Please try again or enter your location manually.';
-        break;
-      case error.TIMEOUT:
-        errorMessage = 'Location request timed out. Please try again or enter your location manually.';
-        break;
-      default:
-        errorMessage = `Location error: ${error.message}. Please enter your location manually.`;
+    if (error.code === 1) {
+      return 'Location access denied. Please enable location services in your browser settings or enter your location manually.';
+    } else if (error.code === 2) {
+      return 'Your location could not be determined. Please try again or enter your location manually.';
+    } else if (error.code === 3 || error.message?.includes('timeout')) {
+      return 'Location request timed out. Please try again or enter your location manually.';
+    } else if (error.message?.includes('network')) {
+      return 'Network error while fetching location. Please check your internet connection.';
     }
     
-    alert(errorMessage);
-  };
-
-  const handleLocationRequest = async () => {
-    // Clear any existing timeouts
-    if (locationTimeoutRef.current) {
-      clearTimeout(locationTimeoutRef.current);
-    }
-    if (highAccuracyTimeoutRef.current) {
-      clearTimeout(highAccuracyTimeoutRef.current);
-    }
-    
-    setIsUsingCachedLocation(false);
-    
-    try {
-      // First try using the LocationContext
-      setLocationFetchAttempts(prev => prev + 1);
-      await requestLocation();
-      
-      // If after a short delay we still don't have location, try direct browser API
-      locationTimeoutRef.current = setTimeout(() => {
-        if (!formData.location && !locationLoading) {
-          console.log('Falling back to direct geolocation API');
-          getLocationWithProgressiveEnhancement();
-        }
-      }, 3000);
-    } catch (error) {
-      console.error('Location request failed:', error);
-      // Fall back to direct browser API
-      getLocationWithProgressiveEnhancement();
-    }
+    return error.message || 'Failed to get your location. Please try again or enter your location manually.';
   };
 
   const handleManualLocationSubmit = () => {
@@ -496,13 +529,34 @@ const HelpRequestForm: React.FC = () => {
         location: {
           latitude: 0, // These will be updated later by geocoding service
           longitude: 0,
-          address: manualLocationInput.trim()
+          address: manualLocationInput.trim(),
+          source: 'manual',
+          timestamp: Date.now()
         }
       });
       
-      // Clear cached location when manually entered
-      localStorage.removeItem(LOCATION_CACHE_KEY);
-      setIsUsingCachedLocation(false);
+      setLocationSource('manual');
+      setLocationError(null);
+      
+      // Try to geocode the address to get coordinates
+      // This would typically use a geocoding service
+      // For now, we'll just set placeholder coordinates for India
+      const indiaCoordinates = {
+        latitude: 20.5937,
+        longitude: 78.9629
+      };
+      
+      // Update with the placeholder coordinates
+      setTimeout(() => {
+        setFormData(prev => prev.location ? {
+          ...prev,
+          location: {
+            ...prev.location,
+            latitude: indiaCoordinates.latitude,
+            longitude: indiaCoordinates.longitude
+          }
+        } : prev);
+      }, 500);
     }
   };
 
@@ -586,6 +640,13 @@ const HelpRequestForm: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      // Round coordinates to 6 decimal places to ensure consistent precision
+      // This prevents database function signature issues with the round() function
+      const roundedLatitude = formData.location?.latitude ? 
+        Math.round(formData.location.latitude * 1000000) / 1000000 : null;
+      const roundedLongitude = formData.location?.longitude ? 
+        Math.round(formData.location.longitude * 1000000) / 1000000 : null;
+
       // Prepare the help request data for database
       const helpRequestData = {
         user_id: user.id,
@@ -594,9 +655,9 @@ const HelpRequestForm: React.FC = () => {
         category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
         urgency: formData.urgency,
         status: 'pending' as const,
-        // Use location data if available
-        location_lat: formData.location?.latitude || null,
-        location_lng: formData.location?.longitude || null,
+        // Use rounded coordinates to prevent PostgreSQL round() function errors
+        location_lat: roundedLatitude,
+        location_lng: roundedLongitude,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
@@ -610,8 +671,8 @@ const HelpRequestForm: React.FC = () => {
 
       console.log('Creating help request with data:', helpRequestData);
 
-      // Use the real-time sync function to create the request
-      const createdRequest = await RealTimeSync.createHelpRequest(helpRequestData);
+      // Create the help request in the database
+      const createdRequest = await createHelpRequest(helpRequestData);
       
       console.log('Help request created successfully:', createdRequest);
 
@@ -649,6 +710,26 @@ const HelpRequestForm: React.FC = () => {
 
   const emergencyCall = () => {
     window.location.href = 'tel:112';
+  };
+
+  // Get location accuracy label
+  const getLocationAccuracyLabel = () => {
+    if (!locationAccuracy) return null;
+    
+    if (locationAccuracy < 50) return 'High accuracy';
+    if (locationAccuracy < 500) return 'Medium accuracy';
+    return 'Low accuracy';
+  };
+
+  // Get location source label
+  const getLocationSourceLabel = () => {
+    switch (locationSource) {
+      case 'cache': return 'Using cached location';
+      case 'low-accuracy': return 'Using approximate location';
+      case 'high-accuracy': return 'Using precise location';
+      case 'manual': return 'Using manually entered location';
+      default: return null;
+    }
   };
 
   if (!user) {
@@ -856,48 +937,19 @@ const HelpRequestForm: React.FC = () => {
                           Location
                         </label>
                         <div className="space-y-3">
-                          {/* Location Status Indicator */}
-                          {isUsingCachedLocation && formData.location && (
-                            <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
-                              <Clock className="h-4 w-4" />
-                              <span>Using cached location data. <button 
-                                onClick={handleLocationRequest} 
-                                className="text-blue-600 underline hover:text-blue-800"
-                              >
-                                Refresh
-                              </button></span>
-                            </div>
-                          )}
-                          
-                          {/* Location Accuracy Indicator */}
-                          {locationAccuracy !== null && formData.location && (
-                            <div className={`p-2 rounded-lg text-xs ${
-                              locationAccuracy < 100 ? 'bg-green-50 text-green-700' : 
-                              locationAccuracy < 500 ? 'bg-yellow-50 text-yellow-700' : 
-                              'bg-orange-50 text-orange-700'
-                            }`}>
-                              Location accuracy: {
-                                locationAccuracy < 100 ? 'High' :
-                                locationAccuracy < 500 ? 'Medium' :
-                                'Low'
-                              } ({Math.round(locationAccuracy)}m)
-                            </div>
-                          )}
-                          
-                          <div className="flex items-center space-x-3">
+                          {/* Location Buttons */}
+                          <div className="flex flex-wrap items-center gap-3">
+                            {/* Current Location Button */}
                             <button
                               type="button"
                               onClick={handleLocationRequest}
-                              disabled={locationLoading || directLocationLoading || geocodingInProgress}
+                              disabled={isLoadingLocation}
                               className="flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50"
                             >
-                              {locationLoading || directLocationLoading || geocodingInProgress ? (
+                              {isLoadingLocation ? (
                                 <>
                                   <Loader className="h-5 w-5 animate-spin" />
-                                  <span>{
-                                    geocodingInProgress ? "Getting address..." :
-                                    "Detecting Location..."
-                                  }</span>
+                                  <span>Detecting Location...</span>
                                 </>
                               ) : (
                                 <>
@@ -906,21 +958,61 @@ const HelpRequestForm: React.FC = () => {
                                 </>
                               )}
                             </button>
-                            {formData.location && (
-                              <span className="text-sm text-green-600 flex items-center space-x-1">
-                                <MapPin className="h-4 w-4" />
-                                <span>Location detected</span>
-                              </span>
+
+                            {/* Refresh Location Button - Only show if we already have a location */}
+                            {formData.location && !isLoadingLocation && (
+                              <button
+                                type="button"
+                                onClick={handleLocationRequest}
+                                className="flex items-center space-x-2 px-3 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                              >
+                                <RefreshCw className="h-4 w-4" />
+                                <span>Refresh</span>
+                              </button>
                             )}
                           </div>
                           
-                          {(locationLoading || directLocationLoading) && (
-                            <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
-                              <Loader className="h-4 w-4 animate-spin" />
-                              <span>Fetching your location... This may take a moment.</span>
+                          {/* Location Status Indicators */}
+                          {formData.location && (
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              {/* Location Found Indicator */}
+                              <span className="inline-flex items-center space-x-1 text-green-600 bg-green-50 px-2 py-1 rounded-full">
+                                <CheckCircle className="h-4 w-4" />
+                                <span>Location detected</span>
+                              </span>
+                              
+                              {/* Accuracy Indicator */}
+                              {getLocationAccuracyLabel() && (
+                                <span className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full ${
+                                  locationAccuracy && locationAccuracy < 50 
+                                    ? 'bg-green-50 text-green-600' 
+                                    : locationAccuracy && locationAccuracy < 500
+                                    ? 'bg-yellow-50 text-yellow-600'
+                                    : 'bg-orange-50 text-orange-600'
+                                }`}>
+                                  <MapPin className="h-3 w-3" />
+                                  <span>{getLocationAccuracyLabel()}</span>
+                                </span>
+                              )}
+                              
+                              {/* Source Indicator */}
+                              {getLocationSourceLabel() && (
+                                <span className="text-gray-500 text-xs">
+                                  {getLocationSourceLabel()}
+                                </span>
+                              )}
                             </div>
                           )}
                           
+                          {/* High-Accuracy Fetching Indicator */}
+                          {isHighAccuracyFetching && (
+                            <div className="bg-blue-50 p-2 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
+                              <Loader className="h-4 w-4 animate-spin" />
+                              <span>Improving location accuracy...</span>
+                            </div>
+                          )}
+                          
+                          {/* Location Error */}
                           {locationError && (
                             <div className="bg-yellow-50 p-3 rounded-lg text-sm text-yellow-700">
                               <p className="font-medium mb-1">Location error: {locationError}</p>
@@ -928,6 +1020,7 @@ const HelpRequestForm: React.FC = () => {
                             </div>
                           )}
                           
+                          {/* Location Input Field */}
                           <div className="flex space-x-2">
                             <input
                               type="text"
@@ -1115,6 +1208,13 @@ const HelpRequestForm: React.FC = () => {
                           </div>
                           <div>
                             <strong>Location:</strong> {formData.location ? formData.location.address : 'Not provided'}
+                            {formData.location?.source && (
+                              <span className="text-xs text-gray-500 ml-1">
+                                ({formData.location.source === 'cache' ? 'cached' : 
+                                  formData.location.source === 'manual' ? 'manual' : 
+                                  formData.location.source})
+                              </span>
+                            )}
                           </div>
                           <div>
                             <strong>Privacy:</strong> {formData.isAnonymous ? 'Anonymous' : 'Public profile'}
