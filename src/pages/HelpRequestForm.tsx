@@ -1,31 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  AlertTriangle, 
-  Stethoscope, 
-  Shield, 
-  Home, 
-  MapPin, 
-  Camera, 
-  Mic, 
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  AlertTriangle,
+  Stethoscope,
+  Shield,
+  Home,
+  MapPin,
+  Camera,
+  Mic,
   MicOff,
   Upload,
   X,
   Clock,
   Phone,
-  Loader
-} from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { useLocation } from '../contexts/LocationContext';
-import { RealTimeSync } from '../lib/realTimeSync';
-import Header from '../components/Header';
-import LoadingSpinner from '../components/LoadingSpinner';
-import ViewportAnimation from '../components/ViewportAnimation';
-import BackgroundElements from '../components/BackgroundElements';
+  Loader,
+} from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+import { useLocation } from "../contexts/LocationContext";
+import { RealTimeSync } from "../lib/realTimeSync";
+import Header from "../components/Header";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ViewportAnimation from "../components/ViewportAnimation";
+import BackgroundElements from "../components/BackgroundElements";
 
 interface HelpRequest {
   category: string;
-  urgency: 'low' | 'medium' | 'high' | 'critical';
+  urgency: "low" | "medium" | "high" | "critical";
   title: string;
   description: string;
   location: {
@@ -34,78 +34,84 @@ interface HelpRequest {
     address: string;
   } | null;
   attachments: File[];
-  contactMethod: 'app' | 'phone' | 'both';
+  contactMethod: "app" | "phone" | "both";
   isAnonymous: boolean;
 }
 
 const HelpRequestForm: React.FC = () => {
   const navigate = useNavigate();
   const { user, guestAccess } = useAuth();
-  const { location, requestLocation, isLoading: locationLoading, error: locationError } = useLocation();
-  
+  const {
+    location,
+    requestLocation,
+    isLoading: locationLoading,
+    error: locationError,
+  } = useLocation();
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
-  const [locationPermissionRequested, setLocationPermissionRequested] = useState(false);
+  const [locationPermissionRequested, setLocationPermissionRequested] =
+    useState(false);
   const [locationFetchAttempts, setLocationFetchAttempts] = useState(0);
-  const [manualLocationInput, setManualLocationInput] = useState('');
+  const [manualLocationInput, setManualLocationInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState<HelpRequest>({
-    category: '',
-    urgency: 'medium',
-    title: '',
-    description: '',
+    category: "",
+    urgency: "medium",
+    title: "",
+    description: "",
     location: null,
     attachments: [],
-    contactMethod: 'app',
-    isAnonymous: false
+    contactMethod: "app",
+    isAnonymous: false,
   });
 
   const categories = [
     {
-      id: 'emergency',
+      id: "emergency",
       icon: AlertTriangle,
-      title: 'Emergency',
-      description: 'Immediate assistance needed',
-      color: 'bg-red-500',
-      urgency: 'critical' as const
+      title: "Emergency",
+      description: "Immediate assistance needed",
+      color: "bg-red-500",
+      urgency: "critical" as const,
     },
     {
-      id: 'medical',
+      id: "medical",
       icon: Stethoscope,
-      title: 'Medical',
-      description: 'Health-related support',
-      color: 'bg-blue-500',
-      urgency: 'high' as const
+      title: "Medical",
+      description: "Health-related support",
+      color: "bg-blue-500",
+      urgency: "high" as const,
     },
     {
-      id: 'disaster',
+      id: "disaster",
       icon: Shield,
-      title: 'Disaster',
-      description: 'Natural disaster relief',
-      color: 'bg-orange-500',
-      urgency: 'high' as const
+      title: "Disaster",
+      description: "Natural disaster relief",
+      color: "bg-orange-500",
+      urgency: "high" as const,
     },
     {
-      id: 'community',
+      id: "community",
       icon: Home,
-      title: 'Community',
-      description: 'Local community needs',
-      color: 'bg-green-500',
-      urgency: 'medium' as const
-    }
+      title: "Community",
+      description: "Local community needs",
+      color: "bg-green-500",
+      urgency: "medium" as const,
+    },
   ];
 
   useEffect(() => {
     if (!user) {
       // Show guest access option for emergencies
       const isEmergency = window.confirm(
-        'This is an emergency help request form. Would you like to continue as a guest for immediate access?'
+        "This is an emergency help request form. Would you like to continue as a guest for immediate access?"
       );
       if (isEmergency) {
         guestAccess();
       } else {
-        navigate('/auth');
+        navigate("/auth");
       }
     }
   }, [user, navigate, guestAccess]);
@@ -121,23 +127,23 @@ const HelpRequestForm: React.FC = () => {
   // Update form location when location context changes
   useEffect(() => {
     if (location) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         location: {
           latitude: location.latitude,
           longitude: location.longitude,
-          address: location.address || 'Current Location'
-        }
+          address: location.address || "Current Location",
+        },
       }));
     }
   }, [location]);
 
   const handleLocationRequest = async () => {
     try {
-      setLocationFetchAttempts(prev => prev + 1);
+      setLocationFetchAttempts((prev) => prev + 1);
       await requestLocation();
     } catch (error) {
-      console.error('Location request failed:', error);
+      console.error("Location request failed:", error);
     }
   };
 
@@ -148,19 +154,19 @@ const HelpRequestForm: React.FC = () => {
         location: {
           latitude: 0, // These will be updated later by geocoding service
           longitude: 0,
-          address: manualLocationInput.trim()
-        }
+          address: manualLocationInput.trim(),
+        },
       });
     }
   };
 
   const handleCategorySelect = (categoryId: string) => {
-    const category = categories.find(c => c.id === categoryId);
+    const category = categories.find((c) => c.id === categoryId);
     if (category) {
       setFormData({
         ...formData,
         category: categoryId,
-        urgency: category.urgency
+        urgency: category.urgency,
       });
       setCurrentStep(2);
     }
@@ -170,25 +176,27 @@ const HelpRequestForm: React.FC = () => {
     const files = Array.from(event.target.files || []);
     setFormData({
       ...formData,
-      attachments: [...formData.attachments, ...files].slice(0, 5) // Max 5 files
+      attachments: [...formData.attachments, ...files].slice(0, 5), // Max 5 files
     });
   };
 
   const removeAttachment = (index: number) => {
     setFormData({
       ...formData,
-      attachments: formData.attachments.filter((_, i) => i !== index)
+      attachments: formData.attachments.filter((_, i) => i !== index),
     });
   };
 
   const handleVoiceInput = () => {
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
+    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+      const SpeechRecognition =
+        (window as any).webkitSpeechRecognition ||
+        (window as any).SpeechRecognition;
       const recognition = new SpeechRecognition();
-      
+
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'en-IN'; // Indian English
+      recognition.lang = "en-IN"; // Indian English
 
       recognition.onstart = () => {
         setIsRecording(true);
@@ -198,7 +206,7 @@ const HelpRequestForm: React.FC = () => {
         const transcript = event.results[0][0].transcript;
         setFormData({
           ...formData,
-          description: formData.description + ' ' + transcript
+          description: formData.description + " " + transcript,
         });
         setIsRecording(false);
       };
@@ -213,26 +221,26 @@ const HelpRequestForm: React.FC = () => {
 
       recognition.start();
     } else {
-      alert('Speech recognition is not supported in your browser');
+      alert("Speech recognition is not supported in your browser");
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!user) {
-      alert('Please sign in to submit a help request');
-      navigate('/auth');
+      alert("Please sign in to submit a help request");
+      navigate("/auth");
       return;
     }
 
     if (!formData.title.trim() || !formData.description.trim()) {
-      setFormError('Please fill in all required fields');
+      setFormError("Please fill in all required fields");
       return;
     }
 
     if (!formData.category) {
-      setFormError('Please select a category for your request');
+      setFormError("Please select a category for your request");
       return;
     }
 
@@ -245,55 +253,75 @@ const HelpRequestForm: React.FC = () => {
         user_id: user.id,
         title: formData.title.trim(),
         description: formData.description.trim(),
-        category: formData.category as 'emergency' | 'medical' | 'disaster' | 'community',
+        category: formData.category as
+          | "emergency"
+          | "medical"
+          | "disaster"
+          | "community",
         urgency: formData.urgency,
-        status: 'pending' as const,
+        status: "pending" as const,
         location_lat: formData.location?.latitude || null,
         location_lng: formData.location?.longitude || null,
         location_address: formData.location?.address || null,
         contact_method: formData.contactMethod,
         is_anonymous: formData.isAnonymous,
-        max_helpers: formData.urgency === 'critical' ? 3 : formData.urgency === 'high' ? 2 : 1,
-        attachments: formData.attachments.map(file => ({
+        max_helpers:
+          formData.urgency === "critical"
+            ? 3
+            : formData.urgency === "high"
+            ? 2
+            : 1,
+        attachments: formData.attachments.map((file) => ({
           name: file.name,
           size: file.size,
-          type: file.type
-        }))
+          type: file.type,
+        })),
       };
 
-      console.log('Creating help request with data:', helpRequestData);
+      console.log("Creating help request with data:", helpRequestData);
 
       // Use the RealTimeSync class to create the help request
-      const createdRequest = await RealTimeSync.createHelpRequest(helpRequestData);
-      
-      console.log('Help request created successfully:', createdRequest);
+      const createdRequest = await RealTimeSync.createHelpRequest(
+        helpRequestData
+      );
+
+      console.log("Help request created successfully:", createdRequest);
 
       // Show success message based on urgency
-      if (formData.urgency === 'critical') {
-        alert('🚨 CRITICAL REQUEST SUBMITTED!\n\nYour emergency request has been submitted and helpers in your area are being notified immediately. Expected response time: 2-5 minutes.\n\nEmergency services (112) have also been alerted if applicable.');
-      } else if (formData.urgency === 'high') {
-        alert('⚡ HIGH PRIORITY REQUEST SUBMITTED!\n\nYour urgent help request has been posted. Helpers nearby are being notified. Expected response time: 5-15 minutes.');
+      if (formData.urgency === "critical") {
+        alert(
+          "🚨 CRITICAL REQUEST SUBMITTED!\n\nYour emergency request has been submitted and helpers in your area are being notified immediately. Expected response time: 2-5 minutes.\n\nEmergency services (112) have also been alerted if applicable."
+        );
+      } else if (formData.urgency === "high") {
+        alert(
+          "⚡ HIGH PRIORITY REQUEST SUBMITTED!\n\nYour urgent help request has been posted. Helpers nearby are being notified. Expected response time: 5-15 minutes."
+        );
       } else {
-        alert('✅ HELP REQUEST SUBMITTED!\n\nYour request has been posted successfully. You will be notified when helpers respond. Expected response time: 15-60 minutes.');
+        alert(
+          "✅ HELP REQUEST SUBMITTED!\n\nYour request has been posted successfully. You will be notified when helpers respond. Expected response time: 15-60 minutes."
+        );
       }
 
       // Navigate to dashboard to see the request
-      navigate('/dashboard');
-
+      navigate("/dashboard");
     } catch (error: any) {
-      console.error('Error creating help request:', error);
-      
-      let errorMessage = 'Failed to submit help request. Please try again.';
-      
-      if (error.message?.includes('user_id')) {
-        errorMessage = 'Authentication error. Please sign in again.';
-        navigate('/auth');
-      } else if (error.message?.includes('category')) {
-        errorMessage = 'Please select a valid category for your request.';
-      } else if (error.message?.includes('title') || error.message?.includes('description')) {
-        errorMessage = 'Please provide both a title and description for your request.';
+      console.error("Error creating help request:", error);
+
+      let errorMessage = "Failed to submit help request. Please try again.";
+
+      if (error.message?.includes("user_id")) {
+        errorMessage = "Authentication error. Please sign in again.";
+        navigate("/auth");
+      } else if (error.message?.includes("category")) {
+        errorMessage = "Please select a valid category for your request.";
+      } else if (
+        error.message?.includes("title") ||
+        error.message?.includes("description")
+      ) {
+        errorMessage =
+          "Please provide both a title and description for your request.";
       }
-      
+
       setFormError(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -301,7 +329,7 @@ const HelpRequestForm: React.FC = () => {
   };
 
   const emergencyCall = () => {
-    window.location.href = 'tel:112';
+    window.location.href = "tel:112";
   };
 
   if (!user) {
@@ -316,9 +344,20 @@ const HelpRequestForm: React.FC = () => {
     <div className="min-h-screen relative">
       {/* Beautiful Background Elements */}
       <BackgroundElements variant="emergency" />
-      
       <Header />
-      
+      <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+        <img
+          src="/badge_black.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 dark:hidden"
+        />
+        <img
+          src="/badge_white.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 hidden dark:block"
+        />
+      </div>
+      ;
       <div className="pt-24 pb-12 relative z-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Emergency Banner */}
@@ -327,8 +366,13 @@ const HelpRequestForm: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <AlertTriangle className="h-6 w-6" />
                 <div>
-                  <h3 className="font-semibold">Need Immediate Emergency Help?</h3>
-                  <p className="text-sm text-red-100">For life-threatening emergencies, call India's emergency number 112 first</p>
+                  <h3 className="font-semibold">
+                    Need Immediate Emergency Help?
+                  </h3>
+                  <p className="text-sm text-red-100">
+                    For life-threatening emergencies, call India's emergency
+                    number 112 first
+                  </p>
                 </div>
               </div>
               <button
@@ -347,28 +391,33 @@ const HelpRequestForm: React.FC = () => {
               <div className="flex items-center justify-center space-x-4">
                 {[1, 2, 3].map((step) => (
                   <div key={step} className="flex items-center">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                      currentStep >= step 
-                        ? 'bg-orange-500 text-white' 
-                        : 'bg-gray-200 text-gray-600'
-                    }`}>
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+                        currentStep >= step
+                          ? "bg-orange-500 text-white"
+                          : "bg-gray-200 text-gray-600"
+                      }`}
+                    >
                       {step}
                     </div>
                     {step < 3 && (
-                      <div className={`w-16 h-1 mx-2 ${
-                        currentStep > step ? 'bg-orange-500' : 'bg-gray-200'
-                      }`} />
+                      <div
+                        className={`w-16 h-1 mx-2 ${
+                          currentStep > step ? "bg-orange-500" : "bg-gray-200"
+                        }`}
+                      />
                     )}
                   </div>
                 ))}
               </div>
               <div className="flex justify-center mt-2">
                 <span className="text-sm text-gray-600">
-                  Step {currentStep} of 3: {
-                    currentStep === 1 ? 'Select Category' :
-                    currentStep === 2 ? 'Describe Your Need' :
-                    'Review & Submit'
-                  }
+                  Step {currentStep} of 3:{" "}
+                  {currentStep === 1
+                    ? "Select Category"
+                    : currentStep === 2
+                    ? "Describe Your Need"
+                    : "Review & Submit"}
                 </span>
               </div>
             </div>
@@ -403,17 +452,29 @@ const HelpRequestForm: React.FC = () => {
                             onClick={() => handleCategorySelect(category.id)}
                             className="p-6 border-2 border-gray-200 rounded-xl hover:border-orange-300 hover:shadow-lg transition-all duration-300 text-left group bg-white/70 backdrop-blur-sm"
                           >
-                            <div className={`${category.color} w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                            <div
+                              className={`${category.color} w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
+                            >
                               <Icon className="h-8 w-8 text-white" />
                             </div>
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">{category.title}</h3>
-                            <p className="text-gray-600 mb-3">{category.description}</p>
-                            <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                              category.urgency === 'critical' ? 'bg-red-100 text-red-800' :
-                              category.urgency === 'high' ? 'bg-orange-100 text-orange-800' :
-                              'bg-green-100 text-green-800'
-                            }`}>
-                              {category.urgency.charAt(0).toUpperCase() + category.urgency.slice(1)} Priority
+                            <h3 className="text-xl font-bold text-gray-900 mb-2">
+                              {category.title}
+                            </h3>
+                            <p className="text-gray-600 mb-3">
+                              {category.description}
+                            </p>
+                            <span
+                              className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
+                                category.urgency === "critical"
+                                  ? "bg-red-100 text-red-800"
+                                  : category.urgency === "high"
+                                  ? "bg-orange-100 text-orange-800"
+                                  : "bg-green-100 text-green-800"
+                              }`}
+                            >
+                              {category.urgency.charAt(0).toUpperCase() +
+                                category.urgency.slice(1)}{" "}
+                              Priority
                             </span>
                           </button>
                         </ViewportAnimation>
@@ -429,7 +490,7 @@ const HelpRequestForm: React.FC = () => {
                   <h2 className="text-2xl font-bold text-gray-900 mb-6">
                     Tell us more about your situation
                   </h2>
-                  
+
                   <form className="space-y-6">
                     {/* Title */}
                     <ViewportAnimation animationType="slideLeft" delay={0.1}>
@@ -440,7 +501,9 @@ const HelpRequestForm: React.FC = () => {
                         <input
                           type="text"
                           value={formData.title}
-                          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                          onChange={(e) =>
+                            setFormData({ ...formData, title: e.target.value })
+                          }
                           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white/70 backdrop-blur-sm"
                           placeholder="e.g., Need help with groceries, Medical emergency, etc."
                           maxLength={100}
@@ -458,7 +521,12 @@ const HelpRequestForm: React.FC = () => {
                         <div className="relative">
                           <textarea
                             value={formData.description}
-                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                description: e.target.value,
+                              })
+                            }
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none bg-white/70 backdrop-blur-sm"
                             rows={4}
                             placeholder="Please provide details about what help you need, when you need it, and any other relevant information..."
@@ -468,13 +536,17 @@ const HelpRequestForm: React.FC = () => {
                             type="button"
                             onClick={handleVoiceInput}
                             className={`absolute bottom-3 right-3 p-2 rounded-lg transition-colors ${
-                              isRecording 
-                                ? 'bg-red-500 text-white animate-pulse' 
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              isRecording
+                                ? "bg-red-500 text-white animate-pulse"
+                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                             }`}
                             title="Voice input (Hindi/English supported)"
                           >
-                            {isRecording ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+                            {isRecording ? (
+                              <Mic className="h-5 w-5" />
+                            ) : (
+                              <MicOff className="h-5 w-5" />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -488,19 +560,43 @@ const HelpRequestForm: React.FC = () => {
                         </label>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                           {[
-                            { value: 'low', label: 'Low', color: 'bg-green-100 text-green-800 border-green-200' },
-                            { value: 'medium', label: 'Medium', color: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
-                            { value: 'high', label: 'High', color: 'bg-orange-100 text-orange-800 border-orange-200' },
-                            { value: 'critical', label: 'Critical', color: 'bg-red-100 text-red-800 border-red-200' }
+                            {
+                              value: "low",
+                              label: "Low",
+                              color:
+                                "bg-green-100 text-green-800 border-green-200",
+                            },
+                            {
+                              value: "medium",
+                              label: "Medium",
+                              color:
+                                "bg-yellow-100 text-yellow-800 border-yellow-200",
+                            },
+                            {
+                              value: "high",
+                              label: "High",
+                              color:
+                                "bg-orange-100 text-orange-800 border-orange-200",
+                            },
+                            {
+                              value: "critical",
+                              label: "Critical",
+                              color: "bg-red-100 text-red-800 border-red-200",
+                            },
                           ].map((urgency) => (
                             <button
                               key={urgency.value}
                               type="button"
-                              onClick={() => setFormData({ ...formData, urgency: urgency.value as any })}
+                              onClick={() =>
+                                setFormData({
+                                  ...formData,
+                                  urgency: urgency.value as any,
+                                })
+                              }
                               className={`p-3 border-2 rounded-lg font-medium transition-all ${
                                 formData.urgency === urgency.value
                                   ? urgency.color
-                                  : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'
+                                  : "bg-white border-gray-200 text-gray-700 hover:border-gray-300"
                               }`}
                             >
                               {urgency.label}
@@ -543,25 +639,33 @@ const HelpRequestForm: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          
+
                           {locationLoading && (
                             <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 flex items-center space-x-2">
                               <Loader className="h-4 w-4 animate-spin" />
-                              <span>Fetching your location... This may take a moment.</span>
+                              <span>
+                                Fetching your location... This may take a
+                                moment.
+                              </span>
                             </div>
                           )}
-                          
+
                           {locationError && (
                             <div className="bg-yellow-50 p-3 rounded-lg text-sm text-yellow-700">
-                              <p className="font-medium mb-1">Location error: {locationError}</p>
+                              <p className="font-medium mb-1">
+                                Location error: {locationError}
+                              </p>
                               <p>Please enter your location manually below:</p>
                             </div>
                           )}
-                          
+
                           <div className="flex space-x-2">
                             <input
                               type="text"
-                              value={formData.location?.address || manualLocationInput}
+                              value={
+                                formData.location?.address ||
+                                manualLocationInput
+                              }
                               onChange={(e) => {
                                 if (!formData.location) {
                                   setManualLocationInput(e.target.value);
@@ -570,8 +674,8 @@ const HelpRequestForm: React.FC = () => {
                                     ...formData,
                                     location: {
                                       ...formData.location,
-                                      address: e.target.value
-                                    }
+                                      address: e.target.value,
+                                    },
                                   });
                                 }
                               }}
@@ -588,9 +692,11 @@ const HelpRequestForm: React.FC = () => {
                               </button>
                             )}
                           </div>
-                          
+
                           <p className="text-xs text-gray-500">
-                            Your location helps us find nearby helpers. We'll never share your exact location without your permission.
+                            Your location helps us find nearby helpers. We'll
+                            never share your exact location without your
+                            permission.
                           </p>
                         </div>
                       </div>
@@ -611,21 +717,33 @@ const HelpRequestForm: React.FC = () => {
                             className="hidden"
                             id="file-upload"
                           />
-                          <label htmlFor="file-upload" className="cursor-pointer">
+                          <label
+                            htmlFor="file-upload"
+                            className="cursor-pointer"
+                          >
                             <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                            <p className="text-gray-600">Click to upload photos, videos, or documents</p>
-                            <p className="text-sm text-gray-500 mt-1">Max 5 files, 10MB each</p>
+                            <p className="text-gray-600">
+                              Click to upload photos, videos, or documents
+                            </p>
+                            <p className="text-sm text-gray-500 mt-1">
+                              Max 5 files, 10MB each
+                            </p>
                           </label>
                         </div>
-                        
+
                         {/* Attachment Preview */}
                         {formData.attachments.length > 0 && (
                           <div className="mt-4 space-y-2">
                             {formData.attachments.map((file, index) => (
-                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg">
+                              <div
+                                key={index}
+                                className="flex items-center justify-between p-3 bg-gray-50/80 backdrop-blur-sm rounded-lg"
+                              >
                                 <div className="flex items-center space-x-3">
                                   <Camera className="h-5 w-5 text-gray-400" />
-                                  <span className="text-sm text-gray-700">{file.name}</span>
+                                  <span className="text-sm text-gray-700">
+                                    {file.name}
+                                  </span>
                                 </div>
                                 <button
                                   type="button"
@@ -649,20 +767,32 @@ const HelpRequestForm: React.FC = () => {
                         </label>
                         <div className="space-y-3">
                           {[
-                            { value: 'app', label: 'Through the app only' },
-                            { value: 'phone', label: 'Phone call preferred' },
-                            { value: 'both', label: 'Either app or phone' }
+                            { value: "app", label: "Through the app only" },
+                            { value: "phone", label: "Phone call preferred" },
+                            { value: "both", label: "Either app or phone" },
                           ].map((method) => (
-                            <label key={method.value} className="flex items-center space-x-3 cursor-pointer">
+                            <label
+                              key={method.value}
+                              className="flex items-center space-x-3 cursor-pointer"
+                            >
                               <input
                                 type="radio"
                                 name="contactMethod"
                                 value={method.value}
-                                checked={formData.contactMethod === method.value}
-                                onChange={(e) => setFormData({ ...formData, contactMethod: e.target.value as any })}
+                                checked={
+                                  formData.contactMethod === method.value
+                                }
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    contactMethod: e.target.value as any,
+                                  })
+                                }
                                 className="text-orange-500 focus:ring-orange-500"
                               />
-                              <span className="text-gray-700">{method.label}</span>
+                              <span className="text-gray-700">
+                                {method.label}
+                              </span>
                             </label>
                           ))}
                         </div>
@@ -676,10 +806,17 @@ const HelpRequestForm: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={formData.isAnonymous}
-                            onChange={(e) => setFormData({ ...formData, isAnonymous: e.target.checked })}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                isAnonymous: e.target.checked,
+                              })
+                            }
                             className="text-orange-500 focus:ring-orange-500"
                           />
-                          <span className="text-gray-700">Keep my identity anonymous to helpers</span>
+                          <span className="text-gray-700">
+                            Keep my identity anonymous to helpers
+                          </span>
                         </label>
                       </div>
                     </ViewportAnimation>
@@ -712,51 +849,78 @@ const HelpRequestForm: React.FC = () => {
                   <h2 className="text-2xl font-bold text-gray-900 mb-6">
                     Review Your Help Request
                   </h2>
-                  
+
                   <div className="space-y-6">
                     {/* Request Summary */}
                     <ViewportAnimation animationType="fadeUp" delay={0.1}>
                       <div className="bg-gray-50/80 backdrop-blur-sm p-6 rounded-lg">
                         <div className="flex items-start justify-between mb-4">
                           <div>
-                            <h3 className="text-lg font-semibold text-gray-900">{formData.title}</h3>
-                            <p className="text-gray-600 mt-1">{formData.description}</p>
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              {formData.title}
+                            </h3>
+                            <p className="text-gray-600 mt-1">
+                              {formData.description}
+                            </p>
                           </div>
-                          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            formData.urgency === 'critical' ? 'bg-red-100 text-red-800' :
-                            formData.urgency === 'high' ? 'bg-orange-100 text-orange-800' :
-                            formData.urgency === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-green-100 text-green-800'
-                          }`}>
-                            {formData.urgency.charAt(0).toUpperCase() + formData.urgency.slice(1)} Priority
+                          <span
+                            className={`px-3 py-1 rounded-full text-sm font-medium ${
+                              formData.urgency === "critical"
+                                ? "bg-red-100 text-red-800"
+                                : formData.urgency === "high"
+                                ? "bg-orange-100 text-orange-800"
+                                : formData.urgency === "medium"
+                                ? "bg-yellow-100 text-yellow-800"
+                                : "bg-green-100 text-green-800"
+                            }`}
+                          >
+                            {formData.urgency.charAt(0).toUpperCase() +
+                              formData.urgency.slice(1)}{" "}
+                            Priority
                           </span>
                         </div>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
                           <div>
-                            <strong>Category:</strong> {categories.find(c => c.id === formData.category)?.title}
-                          </div>
-                          <div>
-                            <strong>Contact:</strong> {
-                              formData.contactMethod === 'app' ? 'App only' :
-                              formData.contactMethod === 'phone' ? 'Phone preferred' :
-                              'App or phone'
+                            <strong>Category:</strong>{" "}
+                            {
+                              categories.find((c) => c.id === formData.category)
+                                ?.title
                             }
                           </div>
                           <div>
-                            <strong>Location:</strong> {formData.location ? formData.location.address : 'Not provided'}
+                            <strong>Contact:</strong>{" "}
+                            {formData.contactMethod === "app"
+                              ? "App only"
+                              : formData.contactMethod === "phone"
+                              ? "Phone preferred"
+                              : "App or phone"}
                           </div>
                           <div>
-                            <strong>Privacy:</strong> {formData.isAnonymous ? 'Anonymous' : 'Public profile'}
+                            <strong>Location:</strong>{" "}
+                            {formData.location
+                              ? formData.location.address
+                              : "Not provided"}
+                          </div>
+                          <div>
+                            <strong>Privacy:</strong>{" "}
+                            {formData.isAnonymous
+                              ? "Anonymous"
+                              : "Public profile"}
                           </div>
                         </div>
-                        
+
                         {formData.attachments.length > 0 && (
                           <div className="mt-4">
-                            <strong className="text-sm text-gray-600">Attachments:</strong>
+                            <strong className="text-sm text-gray-600">
+                              Attachments:
+                            </strong>
                             <div className="mt-2 flex flex-wrap gap-2">
                               {formData.attachments.map((file, index) => (
-                                <span key={index} className="px-2 py-1 bg-white rounded text-sm text-gray-700">
+                                <span
+                                  key={index}
+                                  className="px-2 py-1 bg-white rounded text-sm text-gray-700"
+                                >
                                   {file.name}
                                 </span>
                               ))}
@@ -771,12 +935,17 @@ const HelpRequestForm: React.FC = () => {
                       <div className="bg-blue-50/80 backdrop-blur-sm p-4 rounded-lg flex items-center space-x-3">
                         <Clock className="h-6 w-6 text-blue-600" />
                         <div>
-                          <h4 className="font-medium text-blue-900">Expected Response Time</h4>
+                          <h4 className="font-medium text-blue-900">
+                            Expected Response Time
+                          </h4>
                           <p className="text-blue-700 text-sm">
-                            {formData.urgency === 'critical' ? '2-5 minutes' :
-                             formData.urgency === 'high' ? '5-15 minutes' :
-                             formData.urgency === 'medium' ? '15-30 minutes' :
-                             '30-60 minutes'}
+                            {formData.urgency === "critical"
+                              ? "2-5 minutes"
+                              : formData.urgency === "high"
+                              ? "5-15 minutes"
+                              : formData.urgency === "medium"
+                              ? "15-30 minutes"
+                              : "30-60 minutes"}
                           </p>
                         </div>
                       </div>

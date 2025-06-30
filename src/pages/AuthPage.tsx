@@ -1,34 +1,47 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Shield, RefreshCw, UserPlus } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
-import LoadingSpinner from '../components/LoadingSpinner';
-import AnimatedSunLogo from '../components/AnimatedSunLogo';
-import AnimatedText from '../components/AnimatedText';
-import BackgroundElements from '../components/BackgroundElements';
-import AIVerification from '../components/AIVerification';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Mail,
+  Lock,
+  User,
+  Phone,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Shield,
+  RefreshCw,
+  UserPlus,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import { useAuth } from "../contexts/AuthContext";
+import LoadingSpinner from "../components/LoadingSpinner";
+import AnimatedSunLogo from "../components/AnimatedSunLogo";
+import AnimatedText from "../components/AnimatedText";
+import BackgroundElements from "../components/BackgroundElements";
+import AIVerification from "../components/AIVerification";
 
 const AuthPage: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [verificationType, setVerificationType] = useState<'identity' | 'voice' | 'face' | 'document'>('face');
+  const [verificationType, setVerificationType] = useState<
+    "identity" | "voice" | "face" | "document"
+  >("face");
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    role: 'both' as 'helper' | 'requester' | 'both'
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+    role: "both" as "helper" | "requester" | "both",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [userAlreadyExists, setUserAlreadyExists] = useState(false);
   const [showCredentialsHelp, setShowCredentialsHelp] = useState(false);
-  
+
   const { signIn, signUp, guestAccess, isLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -36,23 +49,27 @@ const AuthPage: React.FC = () => {
     const newErrors: Record<string, string> = {};
 
     if (!isLogin && !formData.name.trim()) {
-      newErrors.name = 'Name is required';
+      newErrors.name = "Name is required";
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email';
+      newErrors.email = "Please enter a valid email";
     }
 
     if (!showForgotPassword && !formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = "Password is required";
     } else if (!showForgotPassword && formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = "Password must be at least 6 characters";
     }
 
-    if (!isLogin && !showForgotPassword && formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+    if (
+      !isLogin &&
+      !showForgotPassword &&
+      formData.password !== formData.confirmPassword
+    ) {
+      newErrors.confirmPassword = "Passwords do not match";
     }
 
     setErrors(newErrors);
@@ -61,14 +78,14 @@ const AuthPage: React.FC = () => {
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.email.trim()) {
-      setErrors({ email: 'Please enter your email address' });
+      setErrors({ email: "Please enter your email address" });
       return;
     }
 
     if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      setErrors({ email: 'Please enter a valid email address' });
+      setErrors({ email: "Please enter a valid email address" });
       return;
     }
 
@@ -77,11 +94,14 @@ const AuthPage: React.FC = () => {
       setErrors({});
 
       // Import supabase here to avoid circular dependencies
-      const { supabase } = await import('../lib/supabase');
-      
-      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
+      const { supabase } = await import("../lib/supabase");
+
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        formData.email,
+        {
+          redirectTo: `${window.location.origin}/reset-password`,
+        }
+      );
 
       if (error) {
         throw error;
@@ -89,8 +109,8 @@ const AuthPage: React.FC = () => {
 
       setResetEmailSent(true);
     } catch (error: any) {
-      console.error('Password reset error:', error);
-      setErrors({ general: 'Failed to send reset email. Please try again.' });
+      console.error("Password reset error:", error);
+      setErrors({ general: "Failed to send reset email. Please try again." });
     } finally {
       setIsSubmitting(false);
     }
@@ -98,11 +118,11 @@ const AuthPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (showForgotPassword) {
       return handleForgotPassword(e);
     }
-    
+
     if (!validateForm()) return;
     if (isSubmitting) return; // Prevent double submission
 
@@ -113,99 +133,116 @@ const AuthPage: React.FC = () => {
       setShowCredentialsHelp(false);
 
       if (isLogin) {
-        console.log('Attempting to sign in with:', formData.email);
+        console.log("Attempting to sign in with:", formData.email);
         await signIn(formData.email, formData.password);
-        console.log('Sign in successful, navigating to dashboard');
-        navigate('/dashboard', { replace: true });
+        console.log("Sign in successful, navigating to dashboard");
+        navigate("/dashboard", { replace: true });
       } else {
-        console.log('Attempting to sign up with:', formData.email);
+        console.log("Attempting to sign up with:", formData.email);
         // For new signups, require AI verification
         setShowVerification(true);
       }
     } catch (error: any) {
-      console.error('Authentication error:', error);
-      
+      console.error("Authentication error:", error);
+
       // Enhanced error handling for credential issues
-      let errorMessage = error.message || 'Authentication failed. Please try again.';
+      let errorMessage =
+        error.message || "Authentication failed. Please try again.";
       let showHelp = false;
-      
-      if (error.message?.includes('Invalid login credentials') || 
-          error.message?.includes('Invalid email or password') ||
-          error.message?.includes('invalid_credentials') ||
-          error.message?.includes('No account found')) {
-        errorMessage = "We couldn't find an account with those credentials. Please check your email and password, or create a new account if you're new here.";
+
+      if (
+        error.message?.includes("Invalid login credentials") ||
+        error.message?.includes("Invalid email or password") ||
+        error.message?.includes("invalid_credentials") ||
+        error.message?.includes("No account found")
+      ) {
+        errorMessage =
+          "We couldn't find an account with those credentials. Please check your email and password, or create a new account if you're new here.";
         showHelp = true;
         setShowCredentialsHelp(true);
-      } else if (error.message?.includes('Email not confirmed')) {
-        errorMessage = 'Please check your email and click the confirmation link before signing in.';
-      } else if (error.message?.includes('Too many requests')) {
-        errorMessage = 'Too many login attempts. Please wait a moment and try again.';
-      } else if (error.message?.includes('timeout')) {
-        errorMessage = 'Sign in is taking too long. Please check your internet connection and try again.';
+      } else if (error.message?.includes("Email not confirmed")) {
+        errorMessage =
+          "Please check your email and click the confirmation link before signing in.";
+      } else if (error.message?.includes("Too many requests")) {
+        errorMessage =
+          "Too many login attempts. Please wait a moment and try again.";
+      } else if (error.message?.includes("timeout")) {
+        errorMessage =
+          "Sign in is taking too long. Please check your internet connection and try again.";
       }
-      
+
       setErrors({ general: errorMessage });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleVerificationComplete = async (verified: boolean, verificationData: any) => {
+  const handleVerificationComplete = async (
+    verified: boolean,
+    verificationData: any
+  ) => {
     setShowVerification(false);
-    
+
     if (verified) {
       try {
         setIsSubmitting(true);
         setErrors({});
         setUserAlreadyExists(false);
-        console.log('Verification successful, creating account');
+        console.log("Verification successful, creating account");
         await signUp(formData.email, formData.password, {
           name: formData.name,
           phone: formData.phone,
-          role: formData.role
+          role: formData.role,
         });
-        console.log('Account created successfully, navigating to dashboard');
-        navigate('/dashboard', { replace: true });
+        console.log("Account created successfully, navigating to dashboard");
+        navigate("/dashboard", { replace: true });
       } catch (error: any) {
         // Check if the error is due to user already existing
-        if (error.message?.includes('User already registered') || 
-            error.message?.includes('user_already_exists')) {
-          console.warn('Registration attempt with existing email:', formData.email);
+        if (
+          error.message?.includes("User already registered") ||
+          error.message?.includes("user_already_exists")
+        ) {
+          console.warn(
+            "Registration attempt with existing email:",
+            formData.email
+          );
           setUserAlreadyExists(true);
-          setErrors({ 
-            general: `An account with ${formData.email} already exists. Please sign in instead or use a different email address.`
+          setErrors({
+            general: `An account with ${formData.email} already exists. Please sign in instead or use a different email address.`,
           });
         } else {
-          console.error('Registration error:', error);
-          setErrors({ general: error.message || 'Registration failed. Please try again.' });
+          console.error("Registration error:", error);
+          setErrors({
+            general: error.message || "Registration failed. Please try again.",
+          });
         }
       } finally {
         setIsSubmitting(false);
       }
     } else {
-      setErrors({ general: 'Verification failed. Please try again.' });
+      setErrors({ general: "Verification failed. Please try again." });
     }
   };
 
   const handleGuestAccess = () => {
-    console.log('Guest access requested');
+    console.log("Guest access requested");
     guestAccess();
-    navigate('/request-help', { replace: true });
+    navigate("/request-help", { replace: true });
   };
 
   const handleSocialLogin = (provider: string) => {
     console.log(`Social login attempted: ${provider}`);
-    setErrors({ general: 'Social login will be implemented soon.' });
+    setErrors({ general: "Social login will be implemented soon." });
   };
 
   const resetForm = () => {
     setFormData({
-      name: '',
-      email: '',
-      phone: '',
-      password: '',
-      confirmPassword: '',
-      role: 'both'
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
+      role: "both",
     });
     setErrors({});
     setShowForgotPassword(false);
@@ -222,10 +259,10 @@ const AuthPage: React.FC = () => {
     // Keep the email but clear other fields
     setFormData({
       ...formData,
-      name: '',
-      phone: '',
-      confirmPassword: '',
-      role: 'both'
+      name: "",
+      phone: "",
+      confirmPassword: "",
+      role: "both",
     });
   };
 
@@ -236,8 +273,8 @@ const AuthPage: React.FC = () => {
     // Keep the email but clear password
     setFormData({
       ...formData,
-      password: '',
-      confirmPassword: ''
+      password: "",
+      confirmPassword: "",
     });
   };
 
@@ -248,7 +285,18 @@ const AuthPage: React.FC = () => {
     <div className="min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Beautiful Background Elements */}
       <BackgroundElements variant="auth" />
-
+      <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+        <img
+          src="/badge_black.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 dark:hidden"
+        />
+        <img
+          src="/badge_white.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 hidden dark:block"
+        />
+      </div>
       <div className="max-w-md w-full space-y-8 relative z-10">
         {/* Header */}
         <motion.div
@@ -257,7 +305,10 @@ const AuthPage: React.FC = () => {
           transition={{ duration: 0.6 }}
           className="text-center"
         >
-          <Link to="/" className="inline-flex items-center space-x-3 mb-6 group">
+          <Link
+            to="/"
+            className="inline-flex items-center space-x-3 mb-6 group"
+          >
             <motion.div
               whileHover={{ scale: 1.1, rotate: 5 }}
               whileTap={{ scale: 0.95 }}
@@ -270,20 +321,27 @@ const AuthPage: React.FC = () => {
               <span className="inline-block">Hope</span>
             </div>
           </Link>
-          
+
           <AnimatedText
-            text={showForgotPassword ? 'Reset Password' : isLogin ? 'Welcome Back' : 'Join Our Community'}
+            text={
+              showForgotPassword
+                ? "Reset Password"
+                : isLogin
+                ? "Welcome Back"
+                : "Join Our Community"
+            }
             className="text-3xl font-bold text-gray-900"
             animationType="fadeUp"
             delay={0.3}
           />
-          
+
           <AnimatedText
-            text={showForgotPassword 
-              ? 'Enter your email to receive a password reset link'
-              : isLogin 
-                ? 'Sign in to continue helping your community' 
-                : 'Create an account to start helping others'
+            text={
+              showForgotPassword
+                ? "Enter your email to receive a password reset link"
+                : isLogin
+                ? "Sign in to continue helping your community"
+                : "Create an account to start helping others"
             }
             className="mt-2 text-gray-600"
             animationType="fadeUp"
@@ -319,7 +377,9 @@ const AuthPage: React.FC = () => {
               <div className="flex items-start space-x-3">
                 <AlertCircle className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
                 <div className="flex-1">
-                  <h4 className="text-sm font-medium text-blue-900 mb-2">Need help signing in?</h4>
+                  <h4 className="text-sm font-medium text-blue-900 mb-2">
+                    Need help signing in?
+                  </h4>
                   <div className="space-y-2 text-sm text-blue-700">
                     <p>• Double-check your email address for typos</p>
                     <p>• Make sure you're using the correct password</p>
@@ -363,7 +423,9 @@ const AuthPage: React.FC = () => {
               <Mail className="h-5 w-5 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-sm font-medium">Reset email sent!</p>
-                <p className="text-sm">Check your email for a password reset link.</p>
+                <p className="text-sm">
+                  Check your email for a password reset link.
+                </p>
               </div>
             </motion.div>
           )}
@@ -375,7 +437,10 @@ const AuthPage: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="name"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Full Name
                 </label>
                 <div className="relative">
@@ -384,15 +449,19 @@ const AuthPage: React.FC = () => {
                     id="name"
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
                     className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                      errors.name ? 'border-red-300' : 'border-gray-300'
+                      errors.name ? "border-red-300" : "border-gray-300"
                     }`}
                     placeholder="Enter your full name"
                     disabled={showLoadingState}
                   />
                 </div>
-                {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
+                {errors.name && (
+                  <p className="mt-1 text-sm text-red-600">{errors.name}</p>
+                )}
               </motion.div>
             )}
 
@@ -401,7 +470,10 @@ const AuthPage: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
             >
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Email Address
               </label>
               <div className="relative">
@@ -419,14 +491,16 @@ const AuthPage: React.FC = () => {
                     }
                   }}
                   className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                    errors.email ? 'border-red-300' : 'border-gray-300'
+                    errors.email ? "border-red-300" : "border-gray-300"
                   }`}
                   placeholder="Enter your email"
                   autoComplete="email"
                   disabled={showLoadingState}
                 />
               </div>
-              {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
+              {errors.email && (
+                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+              )}
             </motion.div>
 
             {!isLogin && !showForgotPassword && (
@@ -435,7 +509,10 @@ const AuthPage: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
               >
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="phone"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Phone Number (Optional)
                 </label>
                 <div className="relative">
@@ -444,7 +521,9 @@ const AuthPage: React.FC = () => {
                     id="phone"
                     type="tel"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm"
                     placeholder="Enter your phone number"
                     autoComplete="tel"
@@ -460,14 +539,17 @@ const AuthPage: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
               >
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Password
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <input
                     id="password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     value={formData.password}
                     onChange={(e) => {
                       setFormData({ ...formData, password: e.target.value });
@@ -478,7 +560,7 @@ const AuthPage: React.FC = () => {
                       }
                     }}
                     className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                      errors.password ? 'border-red-300' : 'border-gray-300'
+                      errors.password ? "border-red-300" : "border-gray-300"
                     }`}
                     placeholder="Enter your password"
                     autoComplete={isLogin ? "current-password" : "new-password"}
@@ -492,10 +574,16 @@ const AuthPage: React.FC = () => {
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                     disabled={showLoadingState}
                   >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
                   </motion.button>
                 </div>
-                {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
+                {errors.password && (
+                  <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                )}
               </motion.div>
             )}
 
@@ -505,7 +593,10 @@ const AuthPage: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
               >
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="confirmPassword"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
                   Confirm Password
                 </label>
                 <div className="relative">
@@ -514,16 +605,27 @@ const AuthPage: React.FC = () => {
                     id="confirmPassword"
                     type="password"
                     value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        confirmPassword: e.target.value,
+                      })
+                    }
                     className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 bg-white/70 backdrop-blur-sm ${
-                      errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
+                      errors.confirmPassword
+                        ? "border-red-300"
+                        : "border-gray-300"
                     }`}
                     placeholder="Confirm your password"
                     autoComplete="new-password"
                     disabled={showLoadingState}
                   />
                 </div>
-                {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && (
+                  <p className="mt-1 text-sm text-red-600">
+                    {errors.confirmPassword}
+                  </p>
+                )}
               </motion.div>
             )}
 
@@ -538,9 +640,18 @@ const AuthPage: React.FC = () => {
                 </label>
                 <div className="space-y-2">
                   {[
-                    { value: 'both', label: 'Both - Help others and request help when needed' },
-                    { value: 'helper', label: 'Helper - I want to help others in my community' },
-                    { value: 'requester', label: 'Requester - I may need help from time to time' }
+                    {
+                      value: "both",
+                      label: "Both - Help others and request help when needed",
+                    },
+                    {
+                      value: "helper",
+                      label: "Helper - I want to help others in my community",
+                    },
+                    {
+                      value: "requester",
+                      label: "Requester - I may need help from time to time",
+                    },
                   ].map((option, index) => (
                     <motion.label
                       key={option.value}
@@ -554,11 +665,18 @@ const AuthPage: React.FC = () => {
                         name="role"
                         value={option.value}
                         checked={formData.role === option.value}
-                        onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            role: e.target.value as any,
+                          })
+                        }
                         className="text-orange-500 focus:ring-orange-500"
                         disabled={showLoadingState}
                       />
-                      <span className="text-sm text-gray-700">{option.label}</span>
+                      <span className="text-sm text-gray-700">
+                        {option.label}
+                      </span>
                     </motion.label>
                   ))}
                 </div>
@@ -576,9 +694,12 @@ const AuthPage: React.FC = () => {
                 <div className="flex items-start space-x-3">
                   <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-medium text-blue-900">AI-Powered Verification</h4>
+                    <h4 className="text-sm font-medium text-blue-900">
+                      AI-Powered Verification
+                    </h4>
                     <p className="text-sm text-blue-700 mt-1">
-                      For your safety and the community's trust, we'll verify your identity using AI technology after registration.
+                      For your safety and the community's trust, we'll verify
+                      your identity using AI technology after registration.
                     </p>
                   </div>
                 </div>
@@ -600,14 +721,22 @@ const AuthPage: React.FC = () => {
                 <>
                   <LoadingSpinner size="sm" color="white" />
                   <span>
-                    {showForgotPassword ? 'Sending Reset Email...' : isLogin ? 'Signing In...' : 'Creating Account...'}
+                    {showForgotPassword
+                      ? "Sending Reset Email..."
+                      : isLogin
+                      ? "Signing In..."
+                      : "Creating Account..."}
                   </span>
                 </>
               ) : resetEmailSent ? (
                 <span>Email Sent!</span>
               ) : (
                 <span>
-                  {showForgotPassword ? 'Send Reset Email' : isLogin ? 'Sign In' : 'Create Account & Verify'}
+                  {showForgotPassword
+                    ? "Send Reset Email"
+                    : isLogin
+                    ? "Sign In"
+                    : "Create Account & Verify"}
                 </span>
               )}
             </motion.button>
@@ -675,7 +804,9 @@ const AuthPage: React.FC = () => {
                   <div className="w-full border-t border-gray-300" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                  <span className="px-2 bg-white text-gray-500">
+                    Or continue with
+                  </span>
                 </div>
               </div>
 
@@ -683,7 +814,7 @@ const AuthPage: React.FC = () => {
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => handleSocialLogin('google')}
+                  onClick={() => handleSocialLogin("google")}
                   disabled={showLoadingState}
                   className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
                 >
@@ -692,7 +823,7 @@ const AuthPage: React.FC = () => {
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => handleSocialLogin('facebook')}
+                  onClick={() => handleSocialLogin("facebook")}
                   disabled={showLoadingState}
                   className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white/70 backdrop-blur-sm text-sm font-medium text-gray-500 hover:bg-white/90 transition-all duration-200 disabled:opacity-50"
                 >
@@ -710,9 +841,12 @@ const AuthPage: React.FC = () => {
               transition={{ delay: 0.9, duration: 0.5 }}
               className="mt-6 p-4 bg-gradient-to-r from-warning-50/80 to-warning-100/80 border border-warning-200 rounded-lg backdrop-blur-sm"
             >
-              <h3 className="text-sm font-medium text-warning-800 mb-2">Emergency Access</h3>
+              <h3 className="text-sm font-medium text-warning-800 mb-2">
+                Emergency Access
+              </h3>
               <p className="text-sm text-warning-700 mb-3">
-                Need immediate help? Access our platform without creating an account.
+                Need immediate help? Access our platform without creating an
+                account.
               </p>
               <motion.button
                 whileHover={{ scale: 1.02 }}
@@ -744,10 +878,9 @@ const AuthPage: React.FC = () => {
                 disabled={showLoadingState}
                 className="text-orange-600 hover:text-orange-500 font-medium transition-colors disabled:opacity-50"
               >
-                {isLogin 
-                  ? "Don't have an account? Sign up" 
-                  : "Already have an account? Sign in"
-                }
+                {isLogin
+                  ? "Don't have an account? Sign up"
+                  : "Already have an account? Sign in"}
               </motion.button>
             </motion.div>
           )}
@@ -781,7 +914,10 @@ const AuthPage: React.FC = () => {
           transition={{ delay: 1.1, duration: 0.5 }}
           className="text-center"
         >
-          <Link to="/" className="text-gray-600 hover:text-gray-900 transition-colors">
+          <Link
+            to="/"
+            className="text-gray-600 hover:text-gray-900 transition-colors"
+          >
             ← Back to Home
           </Link>
         </motion.div>
