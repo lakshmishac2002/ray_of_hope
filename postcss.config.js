@@ -1,6 +1,8 @@
+import tailwindcssNesting from 'tailwindcss/nesting';
+
 export default {
   plugins: {
-    'postcss-nesting': {},
+    'tailwindcss/nesting': tailwindcssNesting,
     tailwindcss: {},
     autoprefixer: {},
   },
