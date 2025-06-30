@@ -74,44 +74,44 @@ export default {
           800: '#92400e',
           900: '#78350f',
         },
-        // High-contrast dark theme colors
+        // Enhanced high-contrast dark theme colors
         dark: {
-          // Background colors (avoid pure black)
+          // Background colors (brighter than before)
           bg: {
-            primary: '#121212', // Main background
-            secondary: '#1E1E1E', // Secondary background
-            tertiary: '#2A2A2A', // Tertiary background
-            elevated: '#323232', // Elevated components
-            highlight: '#3A3A3A', // Highlighted areas
+            primary: '#1A1A1A', // Main background (slightly lighter)
+            secondary: '#252525', // Secondary background
+            tertiary: '#333333', // Tertiary background
+            elevated: '#3D3D3D', // Elevated components
+            highlight: '#474747', // Highlighted areas
           },
-          // Text colors with high contrast
+          // Text colors with higher contrast
           text: {
             primary: '#FFFFFF', // Primary text (white)
-            secondary: '#CCCCCC', // Secondary text (light gray)
-            muted: '#A0A0A0', // Muted text (still readable)
-            disabled: '#6E6E6E', // Disabled text
+            secondary: '#E0E0E0', // Secondary text (lighter gray for better visibility)
+            muted: '#B8B8B8', // Muted text (brighter for readability)
+            disabled: '#8A8A8A', // Disabled text (brighter)
           },
-          // Interactive elements
+          // Interactive elements with higher brightness
           interactive: {
             primary: '#FF9D4D', // Primary interactive (orange)
             primaryHover: '#FFB77D', // Primary hover state
-            secondary: '#4DA3FF', // Secondary interactive (blue)
-            secondaryHover: '#7DBCFF', // Secondary hover state
+            secondary: '#5DB9FF', // Secondary interactive (brighter blue)
+            secondaryHover: '#8ACBFF', // Secondary hover state
             focus: '#FFFFFF', // Focus ring color
           },
-          // Status colors
+          // Status colors with increased brightness
           status: {
             success: '#4ADE80', // Success (green)
             warning: '#FBBF24', // Warning (yellow)
             error: '#F87171', // Error (red)
             info: '#60A5FA', // Info (blue)
           },
-          // Borders
+          // Borders with increased visibility
           border: {
-            subtle: '#3A3A3A', // Subtle borders
-            strong: '#5A5A5A', // Strong borders
+            subtle: '#474747', // Subtle borders (brighter)
+            strong: '#6E6E6E', // Strong borders (brighter)
             focus: '#FF9D4D', // Focus borders
-          },
+          }
         }
       },
       fontFamily: {
