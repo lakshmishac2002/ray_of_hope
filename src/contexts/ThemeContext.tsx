@@ -63,7 +63,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ThemeContext.Provider value={{ false, toggleDarkMode, setDarkMode }}>
+    <ThemeContext.Provider value={{ is, toggleDarkMode, setDarkMode }}>
       {children}
     </ThemeContext.Provider>
   );
