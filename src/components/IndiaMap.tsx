@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, GeoJSON } from 'react-leaflet';
 import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
@@ -309,9 +309,9 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
 
   const getTrendColor = (trend: string) => {
     switch (trend) {
-      case 'up': return 'text-green-600';
-      case 'down': return 'text-red-600';
-      default: return 'text-gray-600';
+      case 'up': return 'text-green-600 dark:text-dark-status-success';
+      case 'down': return 'text-red-600 dark:text-dark-status-error';
+      default: return 'text-gray-600 dark:text-dark-text-secondary';
     }
   };
 
@@ -320,7 +320,7 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="relative bg-white rounded-2xl shadow-lg overflow-hidden"
+      className="relative bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-lg overflow-hidden"
     >
       {/* Map Header */}
       <div className="bg-gradient-to-r from-orange-500 to-yellow-500 text-white p-4">
@@ -330,7 +330,7 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-[1000] flex items-center justify-center">
+        <div className="absolute inset-0 bg-white/80 dark:bg-dark-bg-primary/80 backdrop-blur-sm z-[1000] flex items-center justify-center">
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
@@ -341,14 +341,14 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
 
       {/* Error Message */}
       {error && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center">
-            <AlertTriangle className="h-8 w-8 text-red-500 mx-auto mb-2" />
-            <h3 className="text-lg font-semibold text-red-700 mb-2">Error Loading Data</h3>
-            <p className="text-red-600 mb-4">{error}</p>
+        <div className="absolute inset-0 bg-white/90 dark:bg-dark-bg-primary/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+          <div className="bg-red-50 dark:bg-dark-bg-tertiary border border-red-200 dark:border-dark-status-error/30 rounded-lg p-4 max-w-md text-center">
+            <AlertTriangle className="h-8 w-8 text-red-500 dark:text-dark-status-error mx-auto mb-2" />
+            <h3 className="text-lg font-semibold text-red-700 dark:text-dark-status-error mb-2">Error Loading Data</h3>
+            <p className="text-red-600 dark:text-dark-status-error/80 mb-4">{error}</p>
             <button 
               onClick={() => window.location.reload()} 
-              className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+              className="bg-red-600 dark:bg-dark-status-error text-white px-4 py-2 rounded-lg hover:bg-red-700 dark:hover:bg-dark-status-error/80 transition-colors"
             >
               Refresh Page
             </button>
@@ -358,16 +358,16 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
 
       {/* No Data Message */}
       {!isLoading && !error && serviceData.length === 0 && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md text-center">
-            <MapPin className="h-12 w-12 text-blue-400 mx-auto mb-3" />
-            <h3 className="text-xl font-semibold text-blue-800 mb-2">No Data Available</h3>
-            <p className="text-blue-600 mb-4">
+        <div className="absolute inset-0 bg-white/90 dark:bg-dark-bg-primary/90 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
+          <div className="bg-blue-50 dark:bg-dark-bg-tertiary border border-blue-200 dark:border-dark-status-info/30 rounded-lg p-6 max-w-md text-center">
+            <MapPin className="h-12 w-12 text-blue-400 dark:text-dark-status-info mx-auto mb-3" />
+            <h3 className="text-xl font-semibold text-blue-800 dark:text-dark-status-info mb-2">No Data Available</h3>
+            <p className="text-blue-600 dark:text-dark-status-info/80 mb-4">
               There are currently no help requests with location data for the selected category.
             </p>
             <button 
               onClick={() => window.location.reload()} 
-              className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+              className="bg-blue-500 dark:bg-dark-status-info text-white px-4 py-2 rounded-lg hover:bg-blue-600 dark:hover:bg-dark-status-info/80 transition-colors"
             >
               Refresh Data
             </button>
@@ -400,33 +400,33 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
             >
               <Popup>
                 <div className="p-3 min-w-[200px]">
-                  <h3 className="font-bold text-gray-900 mb-2 text-lg">
+                  <h3 className="font-bold text-gray-900 dark:text-dark-text-primary mb-2 text-lg">
                     {data.city}, {data.state}
                   </h3>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">Total Services:</span>
-                      <span className="font-bold text-xl text-orange-600">{data.count}</span>
+                      <span className="text-gray-600 dark:text-dark-text-secondary">Total Services:</span>
+                      <span className="font-bold text-xl text-orange-600 dark:text-dark-interactive-primary">{data.count}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">Category:</span>
+                      <span className="text-gray-600 dark:text-dark-text-secondary">Category:</span>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${
-                        data.category === 'emergency' ? 'bg-red-100 text-red-800' :
-                        data.category === 'medical' ? 'bg-blue-100 text-blue-800' :
-                        data.category === 'disaster' ? 'bg-orange-100 text-orange-800' :
-                        'bg-green-100 text-green-800'
+                        data.category === 'emergency' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-dark-status-error' :
+                        data.category === 'medical' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-dark-status-info' :
+                        data.category === 'disaster' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-dark-status-warning' :
+                        'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-dark-status-success'
                       }`}>
                         {data.category}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">Trend:</span>
+                      <span className="text-gray-600 dark:text-dark-text-secondary">Trend:</span>
                       <span className={`flex items-center space-x-1 ${getTrendColor(data.trend)}`}>
                         <span>{getTrendIcon(data.trend)}</span>
                         <span className="capitalize font-medium">{data.trend}</span>
                       </span>
                     </div>
-                    <div className="text-xs text-gray-500 pt-2 border-t">
+                    <div className="text-xs text-gray-500 dark:text-dark-text-muted pt-2 border-t dark:border-dark-border-subtle">
                       Last updated: {data.lastUpdated}
                     </div>
                   </div>
@@ -438,48 +438,48 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
       </div>
 
       {/* Statistics Panel */}
-      <div className="bg-gray-50 p-4 border-t">
+      <div className="bg-gray-50 dark:bg-dark-bg-tertiary p-4 border-t dark:border-dark-border-subtle">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="text-center">
-            <div className="text-2xl font-bold text-orange-600">
+            <div className="text-2xl font-bold text-orange-600 dark:text-dark-interactive-primary">
               {serviceData.reduce((sum, data) => sum + data.count, 0).toLocaleString()}
             </div>
-            <div className="text-sm text-gray-600">Total Services</div>
+            <div className="text-sm text-gray-600 dark:text-dark-text-secondary">Total Services</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-green-600 dark:text-dark-status-success">
               {serviceData.filter(data => data.trend === 'up').length}
             </div>
-            <div className="text-sm text-gray-600">Growing Regions</div>
+            <div className="text-sm text-gray-600 dark:text-dark-text-secondary">Growing Regions</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-blue-600 dark:text-dark-status-info">
               {serviceData.length}
             </div>
-            <div className="text-sm text-gray-600">Active Locations</div>
+            <div className="text-sm text-gray-600 dark:text-dark-text-secondary">Active Locations</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-purple-600">24/7</div>
-            <div className="text-sm text-gray-600">Availability</div>
+            <div className="text-2xl font-bold text-purple-600 dark:text-dark-interactive-secondary">24/7</div>
+            <div className="text-sm text-gray-600 dark:text-dark-text-secondary">Availability</div>
           </div>
         </div>
       </div>
 
       {/* Legend */}
-      <div className="absolute bottom-20 right-4 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-3 z-[1000]">
-        <h4 className="text-sm font-semibold text-gray-900 mb-2">Service Intensity</h4>
+      <div className="absolute bottom-20 right-4 bg-white/90 dark:bg-dark-bg-secondary/90 backdrop-blur-sm rounded-lg shadow-lg p-3 z-[1000]">
+        <h4 className="text-sm font-semibold text-gray-900 dark:text-dark-text-primary mb-2">Service Intensity</h4>
         <div className="space-y-1 text-xs">
           <div className="flex items-center space-x-2">
             <div className="w-4 h-4 bg-red-500 rounded-full"></div>
-            <span>High Volume (500+)</span>
+            <span className="dark:text-dark-text-secondary">High Volume (500+)</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-            <span>Medium Volume (200-499)</span>
+            <span className="dark:text-dark-text-secondary">Medium Volume (200-499)</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span>Low Volume (&lt;200)</span>
+            <span className="dark:text-dark-text-secondary">Low Volume (<200)</span>
           </div>
         </div>
       </div>
