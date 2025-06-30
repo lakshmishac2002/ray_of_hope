@@ -53,6 +53,7 @@ const createMockClient = () => {
   return {
     auth: {
       getUser: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+      getSession: async () => ({ data: { session: null }, error: new Error('Supabase not configured') }),
       signUp: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
       signInWithPassword: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
       signOut: async () => ({ error: new Error('Supabase not configured') }),
