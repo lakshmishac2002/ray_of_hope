@@ -512,11 +512,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const getCategoryBadge = (category?: string) => {
     switch (category) {
-      case 'emergency': return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-dark-status-error';
-      case 'medical': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-dark-status-info';
-      case 'disaster': return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-dark-status-warning';
-      case 'community': return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-dark-status-success';
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-dark-text-secondary';
+      case 'emergency': return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-white';
+      case 'medical': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-white';
+      case 'disaster': return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-white';
+      case 'community': return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-white';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-white';
     }
   };
 
@@ -608,7 +608,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 placeholder="Search locations, categories, or descriptions..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 dark:border-dark-border-subtle rounded-lg focus:ring-2 focus:ring-orange-500 dark:focus:ring-dark-interactive-primary focus:border-transparent bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text-primary"
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 dark:border-dark-border-subtle rounded-lg focus:ring-2 focus:ring-orange-500 dark:focus:ring-dark-interactive-primary focus:border-transparent bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-white"
               />
             </div>
           </div>
@@ -624,7 +624,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
               transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
               className="w-8 h-8 border-3 border-orange-500 dark:border-dark-interactive-primary border-t-transparent rounded-full mx-auto mb-2"
             />
-            <p className="text-sm text-gray-600 dark:text-dark-text-secondary">Loading map data...</p>
+            <p className="text-sm text-gray-600 dark:text-white">Loading map data...</p>
           </div>
         </div>
       )}
@@ -660,23 +660,23 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
               >
                 <Popup>
                   <div className="p-3 min-w-[250px]">
-                    <h3 className="font-semibold text-gray-900 dark:text-dark-text-primary mb-2 text-lg">
+                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2 text-lg">
                       {location.title}
                     </h3>
-                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-3">
+                    <p className="text-sm text-gray-600 dark:text-white mb-3">
                       {location.description}
                     </p>
                     <div className="space-y-2 text-sm">
                       {location.address && (
                         <div className="flex items-center space-x-2">
-                          <MapPin className="h-4 w-4 text-gray-500 dark:text-dark-text-muted" />
-                          <span className="text-gray-700 dark:text-dark-text-secondary">{location.address}</span>
+                          <MapPin className="h-4 w-4 text-gray-500 dark:text-white" />
+                          <span className="text-gray-700 dark:text-white">{location.address}</span>
                         </div>
                       )}
                       {location.createdAt && (
                         <div className="flex items-center space-x-2">
-                          <Clock className="h-4 w-4 text-gray-500 dark:text-dark-text-muted" />
-                          <span className="text-gray-700 dark:text-dark-text-secondary">{formatTimeAgo(location.createdAt)}</span>
+                          <Clock className="h-4 w-4 text-gray-500 dark:text-white" />
+                          <span className="text-gray-700 dark:text-white">{formatTimeAgo(location.createdAt)}</span>
                         </div>
                       )}
                     </div>
@@ -691,14 +691,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
                       </div>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                         location.type === 'helper' 
-                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-dark-status-success'
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-white'
                           : location.urgency === 'critical'
-                          ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-dark-status-error'
+                          ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-white'
                           : location.urgency === 'high'
-                          ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-dark-status-warning'
+                          ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-white'
                           : location.urgency === 'medium'
-                          ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-dark-status-warning'
-                          : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-dark-text-secondary'
+                          ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-white'
+                          : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-white'
                       }`}>
                         {location.type === 'helper' ? 'Helper' : location.urgency}
                       </span>
@@ -741,7 +741,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Enhanced Map Legend - ALWAYS VISIBLE */}
       <div className="absolute bottom-4 right-4 bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-sm rounded-lg shadow-lg p-4 z-[1000] max-w-xs">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-black">
+          <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
             Activity Map
           </h4>
           {getConnectionStatusIcon()}
@@ -749,22 +749,22 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         <div className="space-y-2 text-xs">
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-            <span className="dark:text-black">Available Helpers ({filteredLocations.filter(l => l.type === 'helper').length})</span>
+            <span className="dark:text-white">Available Helpers ({filteredLocations.filter(l => l.type === 'helper').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-            <span className="dark:text-black">Critical Requests ({filteredLocations.filter(l => l.urgency === 'critical').length})</span>
+            <span className="dark:text-white">Critical Requests ({filteredLocations.filter(l => l.urgency === 'critical').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-            <span className="dark:text-black">High Priority ({filteredLocations.filter(l => l.urgency === 'high').length})</span>
+            <span className="dark:text-white">High Priority ({filteredLocations.filter(l => l.urgency === 'high').length})</span>
           </div>
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-            <span className="dark:text-black">Medium Priority ({filteredLocations.filter(l => l.urgency === 'medium').length})</span>
+            <span className="dark:text-white">Medium Priority ({filteredLocations.filter(l => l.urgency === 'medium').length})</span>
           </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-dark-border-subtle text-xs text-gray-600 dark:text-black">
+        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-dark-border-subtle text-xs text-gray-600 dark:text-white">
           <p>🇮🇳 Covering all major Indian cities</p>
           <p className="mt-1 flex items-center space-x-1">
             <span>{getConnectionStatusText()}</span>
@@ -782,7 +782,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
           className="bg-white dark:bg-dark-bg-tertiary p-2 rounded-full shadow-md hover:bg-gray-100 dark:hover:bg-dark-bg-elevated transition-colors"
           title="Refresh map data"
         >
-          <RefreshCw className={`h-5 w-5 text-gray-600 dark:text-dark-text-secondary ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-5 w-5 text-gray-600 dark:text-white ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
