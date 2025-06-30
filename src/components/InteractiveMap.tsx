@@ -4,7 +4,7 @@ import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield, Home, RefreshCw, Stethoscope, Database } from 'lucide-react';
+import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield, Home, RefreshCw, Stethoscope, Database, Wifi, WifiOff } from 'lucide-react';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -77,6 +77,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isMapHovered, setIsMapHovered] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<'connected' | 'disconnected' | 'checking'>('checking');
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [filteredLocations, setFilteredLocations] = useState<MapLocation[]>([]);
   const [dataFetched, setDataFetched] = useState(false);
@@ -139,81 +140,121 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setFilteredLocations(filtered);
   }, [locations, searchQuery]);
 
+  const generateDemoData = (): MapLocation[] => {
+    return [
+      {
+        id: 'demo-1',
+        requestId: 'demo-1',
+        position: [19.0760, 72.8777], // Mumbai
+        type: 'request',
+        urgency: 'high',
+        title: 'Medical Emergency - Need Blood Donation',
+        description: 'Urgent need for O+ blood for accident victim at KEM Hospital',
+        distance: 2.5,
+        category: 'medical',
+        address: 'KEM Hospital, Parel, Mumbai',
+        createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString() // 30 minutes ago
+      },
+      {
+        id: 'demo-2',
+        requestId: 'demo-2',
+        position: [28.6139, 77.2090], // Delhi
+        type: 'request',
+        urgency: 'critical',
+        title: 'Flood Relief - Food & Water Needed',
+        description: 'Families stranded due to flooding, need immediate food and water supplies',
+        distance: 15.2,
+        category: 'disaster',
+        address: 'Yamuna Bank, Delhi',
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() // 2 hours ago
+      },
+      {
+        id: 'demo-3',
+        requestId: 'demo-3',
+        position: [13.0827, 80.2707], // Chennai
+        type: 'request',
+        urgency: 'medium',
+        title: 'Community Kitchen Support',
+        description: 'Help needed to prepare meals for homeless shelter',
+        distance: 8.7,
+        category: 'community',
+        address: 'T. Nagar, Chennai',
+        createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() // 4 hours ago
+      },
+      {
+        id: 'demo-4',
+        position: [19.1, 72.9], // Near Mumbai
+        type: 'helper',
+        title: 'Helper: Dr. Priya Sharma',
+        description: 'Verified medical professional available for emergency assistance',
+        distance: 3.2,
+        address: 'Andheri, Mumbai'
+      },
+      {
+        id: 'demo-5',
+        position: [28.7, 77.1], // Near Delhi
+        type: 'helper',
+        title: 'Helper: Volunteer Team Alpha',
+        description: 'Disaster relief volunteers with supplies and transport',
+        distance: 12.8,
+        address: 'Gurgaon, Delhi NCR'
+      }
+    ];
+  };
+
+  const checkSupabaseConnection = async (): Promise<boolean> => {
+    if (!isSupabaseConfigured) {
+      return false;
+    }
+
+    try {
+      // Simple connection test
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .limit(1);
+      
+      return !error;
+    } catch (error) {
+      console.error('Supabase connection test failed:', error);
+      return false;
+    }
+  };
+
   const fetchHelpRequests = async () => {
     setIsLoading(true);
     setError(null);
+    setConnectionStatus('checking');
     
     // If Supabase is not configured, show demo data
     if (!isSupabaseConfigured) {
       console.log('Supabase not configured, showing demo data');
+      setConnectionStatus('disconnected');
       setDataFetched(true);
       setIsLoading(false);
       
-      // Generate some demo locations for India
-      const demoLocations: MapLocation[] = [
-        {
-          id: 'demo-1',
-          requestId: 'demo-1',
-          position: [19.0760, 72.8777], // Mumbai
-          type: 'request',
-          urgency: 'high',
-          title: 'Medical Emergency - Need Blood Donation',
-          description: 'Urgent need for O+ blood for accident victim at KEM Hospital',
-          distance: 2.5,
-          category: 'medical',
-          address: 'KEM Hospital, Parel, Mumbai',
-          createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString() // 30 minutes ago
-        },
-        {
-          id: 'demo-2',
-          requestId: 'demo-2',
-          position: [28.6139, 77.2090], // Delhi
-          type: 'request',
-          urgency: 'critical',
-          title: 'Flood Relief - Food & Water Needed',
-          description: 'Families stranded due to flooding, need immediate food and water supplies',
-          distance: 15.2,
-          category: 'disaster',
-          address: 'Yamuna Bank, Delhi',
-          createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() // 2 hours ago
-        },
-        {
-          id: 'demo-3',
-          requestId: 'demo-3',
-          position: [13.0827, 80.2707], // Chennai
-          type: 'request',
-          urgency: 'medium',
-          title: 'Community Kitchen Support',
-          description: 'Help needed to prepare meals for homeless shelter',
-          distance: 8.7,
-          category: 'community',
-          address: 'T. Nagar, Chennai',
-          createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() // 4 hours ago
-        },
-        {
-          id: 'demo-4',
-          position: [19.1, 72.9], // Near Mumbai
-          type: 'helper',
-          title: 'Helper: Dr. Priya Sharma',
-          description: 'Verified medical professional available for emergency assistance',
-          distance: 3.2,
-          address: 'Andheri, Mumbai'
-        },
-        {
-          id: 'demo-5',
-          position: [28.7, 77.1], // Near Delhi
-          type: 'helper',
-          title: 'Helper: Volunteer Team Alpha',
-          description: 'Disaster relief volunteers with supplies and transport',
-          distance: 12.8,
-          address: 'Gurgaon, Delhi NCR'
-        }
-      ];
-      
+      const demoLocations = generateDemoData();
       setLocations(demoLocations);
       setFilteredLocations(demoLocations);
       return;
     }
+
+    // Test connection first
+    const isConnected = await checkSupabaseConnection();
+    if (!isConnected) {
+      console.log('Supabase connection failed, falling back to demo data');
+      setConnectionStatus('disconnected');
+      setError('Unable to connect to database. Showing demo data.');
+      setDataFetched(true);
+      setIsLoading(false);
+      
+      const demoLocations = generateDemoData();
+      setLocations(demoLocations);
+      setFilteredLocations(demoLocations);
+      return;
+    }
+
+    setConnectionStatus('connected');
     
     try {
       console.log('Fetching help requests with location data...');
@@ -260,9 +301,10 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setDataFetched(true);
 
       if (!requestsData || requestsData.length === 0) {
-        console.log('No help requests found with valid coordinates');
-        setLocations([]);
-        setFilteredLocations([]);
+        console.log('No help requests found with valid coordinates, showing demo data');
+        const demoLocations = generateDemoData();
+        setLocations(demoLocations);
+        setFilteredLocations(demoLocations);
         setIsLoading(false);
         return;
       }
@@ -325,13 +367,48 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       });
 
       console.log('Processed map locations:', mapLocations);
-      setLocations(mapLocations);
-      setFilteredLocations(mapLocations);
+      
+      // If no locations found, show demo data
+      if (mapLocations.length === 0) {
+        console.log('No locations processed, showing demo data');
+        const demoLocations = generateDemoData();
+        setLocations(demoLocations);
+        setFilteredLocations(demoLocations);
+      } else {
+        setLocations(mapLocations);
+        setFilteredLocations(mapLocations);
+      }
     } catch (err: any) {
       console.error('Error fetching map data:', err);
-      setError(err.message || 'Failed to load map data');
+      setConnectionStatus('disconnected');
+      
+      // Provide specific error messages based on error type
+      let errorMessage = 'Failed to load map data';
+      
+      if (err.message?.includes('fetch')) {
+        errorMessage = 'Network connection failed. Please check your internet connection.';
+      } else if (err.message?.includes('timeout')) {
+        errorMessage = 'Request timed out. Please try again.';
+      } else if (err.message?.includes('unauthorized') || err.message?.includes('401')) {
+        errorMessage = 'Authentication failed. Please check your Supabase credentials.';
+      } else if (err.message?.includes('forbidden') || err.message?.includes('403')) {
+        errorMessage = 'Access denied. Please check your database permissions.';
+      } else if (err.message?.includes('not found') || err.message?.includes('404')) {
+        errorMessage = 'Database not found. Please check your Supabase URL.';
+      } else if (err.message) {
+        errorMessage = `Database error: ${err.message}`;
+      }
+      
+      setError(errorMessage);
+      
+      // Show demo data as fallback
+      console.log('Showing demo data due to error');
+      const demoLocations = generateDemoData();
+      setLocations(demoLocations);
+      setFilteredLocations(demoLocations);
     } finally {
       setIsLoading(false);
+      setDataFetched(true);
     }
   };
 
@@ -457,6 +534,22 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
     fetchHelpRequests();
   };
 
+  const getConnectionStatusIcon = () => {
+    switch (connectionStatus) {
+      case 'connected': return <Wifi className="h-4 w-4 text-green-600" />;
+      case 'disconnected': return <WifiOff className="h-4 w-4 text-red-600" />;
+      case 'checking': return <RefreshCw className="h-4 w-4 text-yellow-600 animate-spin" />;
+    }
+  };
+
+  const getConnectionStatusText = () => {
+    switch (connectionStatus) {
+      case 'connected': return 'Connected to database';
+      case 'disconnected': return isSupabaseConfigured ? 'Database connection failed' : 'Database not configured';
+      case 'checking': return 'Checking connection...';
+    }
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -467,18 +560,38 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       onMouseEnter={() => setIsMapHovered(true)}
       onMouseLeave={() => setIsMapHovered(false)}
     >
-      {/* Supabase Configuration Warning */}
-      {!isSupabaseConfigured && (
+      {/* Connection Status Banner */}
+      {(connectionStatus === 'disconnected' || error) && (
         <div className="absolute top-4 left-4 right-4 z-[1000]">
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 shadow-lg">
+          <div className={`border rounded-lg p-4 shadow-lg ${
+            connectionStatus === 'disconnected' 
+              ? 'bg-amber-50 border-amber-200' 
+              : 'bg-red-50 border-red-200'
+          }`}>
             <div className="flex items-center space-x-2">
-              <Database className="h-5 w-5 text-amber-600" />
+              {getConnectionStatusIcon()}
               <div>
-                <h3 className="text-sm font-semibold text-amber-800">Demo Mode</h3>
-                <p className="text-amber-700 text-xs mt-1">
-                  Supabase not configured. Showing demo data. Click "Connect to Supabase" to use real data.
+                <h3 className={`text-sm font-semibold ${
+                  connectionStatus === 'disconnected' ? 'text-amber-800' : 'text-red-800'
+                }`}>
+                  {connectionStatus === 'disconnected' ? 'Demo Mode' : 'Connection Error'}
+                </h3>
+                <p className={`text-xs mt-1 ${
+                  connectionStatus === 'disconnected' ? 'text-amber-700' : 'text-red-700'
+                }`}>
+                  {error || getConnectionStatusText()}. Showing demo data.
                 </p>
               </div>
+              <button
+                onClick={handleRefresh}
+                className={`ml-auto px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                  connectionStatus === 'disconnected'
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-red-600 hover:bg-red-700 text-white'
+                }`}
+              >
+                Retry
+              </button>
             </div>
           </div>
         </div>
@@ -486,7 +599,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Search Bar */}
       {showSearch && (
-        <div className={`absolute ${!isSupabaseConfigured ? 'top-20' : 'top-4'} left-4 right-4 z-[1000]`}>
+        <div className={`absolute ${(connectionStatus === 'disconnected' || error) ? 'top-20' : 'top-4'} left-4 right-4 z-[1000]`}>
           <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -505,56 +618,18 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Loading Overlay */}
       {isLoading && !dataFetched && (
         <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-[1000] flex items-center justify-center">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            className="w-8 h-8 border-3 border-orange-500 border-t-transparent rounded-full"
-          />
-        </div>
-      )}
-
-      {/* Error Message - Shown as an overlay but doesn't hide the map */}
-      {error && isSupabaseConfigured && (
-        <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center shadow-lg">
-            <AlertTriangle className="h-6 w-6 text-red-500 mx-auto mb-2" />
-            <h3 className="text-sm font-semibold text-red-700 mb-2">Error Loading Data</h3>
-            <p className="text-red-600 text-xs mb-2">{error}</p>
-            <button 
-              onClick={handleRefresh} 
-              className="bg-red-600 text-white px-3 py-1 rounded-lg text-xs hover:bg-red-700 transition-colors"
-            >
-              Refresh Data
-            </button>
+          <div className="text-center">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              className="w-8 h-8 border-3 border-orange-500 border-t-transparent rounded-full mx-auto mb-2"
+            />
+            <p className="text-sm text-gray-600">Loading map data...</p>
           </div>
         </div>
       )}
 
-      {/* No Data Message - Shown as an overlay but doesn't hide the map */}
-      {!isLoading && !error && dataFetched && filteredLocations.length === 0 && isSupabaseConfigured && (
-        <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-md text-center shadow-lg">
-            <MapPin className="h-6 w-6 text-blue-400 mx-auto mb-2" />
-            <h3 className="text-sm font-semibold text-blue-800 mb-1">No Data Available</h3>
-            <p className="text-blue-600 text-xs mb-2">
-              {searchQuery 
-                ? 'No results match your search. Try different keywords.'
-                : 'There are currently no help requests with location data.'}
-            </p>
-            <button 
-              onClick={() => {
-                setSearchQuery('');
-                handleRefresh();
-              }} 
-              className="bg-blue-500 text-white px-3 py-1 rounded-lg text-xs hover:bg-blue-600 transition-colors"
-            >
-              {searchQuery ? 'Clear Search' : 'Refresh Data'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Map Container with Scroll Lock - ALWAYS VISIBLE */}
+      {/* Map Container - ALWAYS VISIBLE */}
       <div 
         style={{ height, width: '100%' }}
         className={`${isMapHovered ? 'cursor-grab' : ''}`}
@@ -665,9 +740,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Enhanced Map Legend - ALWAYS VISIBLE */}
       <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-4 z-[1000] max-w-xs">
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">
-          {!isSupabaseConfigured ? 'Demo Activity Map' : 'Live Activity Map'}
-        </h4>
+        <div className="flex items-center justify-between mb-3">
+          <h4 className="text-sm font-semibold text-gray-900">
+            Activity Map
+          </h4>
+          {getConnectionStatusIcon()}
+        </div>
         <div className="space-y-2 text-xs">
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -688,9 +766,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
         <div className="mt-3 pt-3 border-t border-gray-200 text-xs text-gray-600">
           <p>🇮🇳 Covering all major Indian cities</p>
-          <p className="mt-1">
-            {!isSupabaseConfigured ? 'Demo data' : `Last updated: ${new Date().toLocaleTimeString()}`}
+          <p className="mt-1 flex items-center space-x-1">
+            <span>{getConnectionStatusText()}</span>
           </p>
+          {connectionStatus === 'connected' && (
+            <p className="mt-1">Last updated: {new Date().toLocaleTimeString()}</p>
+          )}
         </div>
       </div>
 
