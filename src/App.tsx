@@ -9,6 +9,7 @@ import UserProfile from './pages/UserProfile';
 import AdminDashboard from './pages/AdminDashboard';
 import ProfileCompletion from './pages/ProfileCompletion';
 import TestPage from './pages/TestPage';
+import DeployPage from './pages/DeployPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { LocationProvider } from './contexts/LocationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -83,6 +84,11 @@ function App() {
                       <ProtectedRoute>
                         <AdminDashboard />
                       </ProtectedRoute>
+                    </ErrorBoundary>
+                  } />
+                  <Route path="/deploy" element={
+                    <ErrorBoundary>
+                      <DeployPage />
                     </ErrorBoundary>
                   } />
                   <Route path="/test" element={
