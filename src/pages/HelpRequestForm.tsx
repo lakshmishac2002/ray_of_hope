@@ -143,40 +143,58 @@ const HelpRequestForm: React.FC = () => {
     setLocationFetchAttempts(prev => prev + 1);
     
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         // Success callback
-        const newLocation = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          address: `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`
-        };
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
         
-        setFormData(prev => ({
-          ...prev,
-          location: newLocation
-        }));
-        
-        // Try to get a more readable address using a reverse geocoding service
-        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
-          .then(response => response.json())
-          .then(data => {
-            if (data && data.display_name) {
-              setFormData(prev => ({
-                ...prev,
-                location: {
-                  ...prev.location!,
-                  address: data.display_name
-                }
-              }));
+        // Try to get a readable address using OpenStreetMap's Nominatim service
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+            { headers: { 'Accept-Language': 'en' } }
+          );
+          
+          if (!response.ok) throw new Error('Failed to fetch address');
+          
+          const data = await response.json();
+          let formattedAddress = data.display_name;
+          
+          // Sometimes we can create a more concise address
+          if (data.address) {
+            const parts = [];
+            if (data.address.road) parts.push(data.address.road);
+            if (data.address.suburb) parts.push(data.address.suburb);
+            if (data.address.city || data.address.town) parts.push(data.address.city || data.address.town);
+            if (data.address.state) parts.push(data.address.state);
+            
+            if (parts.length > 0) {
+              formattedAddress = parts.join(', ');
             }
-          })
-          .catch(error => {
-            console.error('Error getting address:', error);
-            // Keep the coordinates as the address if geocoding fails
-          })
-          .finally(() => {
-            setDirectLocationLoading(false);
-          });
+          }
+          
+          setFormData(prev => ({
+            ...prev,
+            location: {
+              latitude: lat,
+              longitude: lng,
+              address: formattedAddress
+            }
+          }));
+        } catch (error) {
+          console.error('Error fetching address:', error);
+          // If geocoding fails, just use coordinates
+          setFormData(prev => ({
+            ...prev,
+            location: {
+              latitude: lat,
+              longitude: lng,
+              address: `${lat.toFixed(6)}, ${lng.toFixed(6)}`
+            }
+          }));
+        } finally {
+          setDirectLocationLoading(false);
+        }
       },
       (error) => {
         // Error callback
