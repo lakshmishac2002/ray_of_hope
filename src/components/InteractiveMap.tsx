@@ -80,17 +80,45 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [filteredLocations, setFilteredLocations] = useState<MapLocation[]>([]);
   const [dataFetched, setDataFetched] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     fetchHelpRequests();
     
+    // Set up real-time subscription
+    const channel = supabase
+      .channel('help_requests_changes')
+      .on('postgres_changes', 
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'help_requests' 
+        }, 
+        (payload) => {
+          console.log('Real-time update received:', payload);
+          // Trigger a refresh when data changes
+          setRefreshTrigger(prev => prev + 1);
+        }
+      )
+      .subscribe();
+    
     // Set up refresh interval
     const interval = setInterval(() => {
       fetchHelpRequests();
-    }, 60000); // Refresh every minute
+    }, 30000); // Refresh every 30 seconds
     
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, []);
+
+  // Refresh when triggered by real-time updates
+  useEffect(() => {
+    if (refreshTrigger > 0) {
+      fetchHelpRequests();
+    }
+  }, [refreshTrigger]);
 
   useEffect(() => {
     // Filter locations based on search query

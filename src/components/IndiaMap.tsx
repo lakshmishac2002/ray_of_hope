@@ -58,6 +58,7 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedState, setSelectedState] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // Configuration for different categories
   const categoryConfig = {
@@ -246,13 +247,33 @@ const IndiaMap: React.FC<IndiaMapProps> = ({ category, height = '600px' }) => {
 
     fetchHelpRequests();
     
+    // Set up real-time subscription
+    const channel = supabase
+      .channel('india_map_changes')
+      .on('postgres_changes', 
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'help_requests' 
+        }, 
+        (payload) => {
+          console.log('Real-time update received:', payload);
+          // Trigger a refresh when data changes
+          setRefreshTrigger(prev => prev + 1);
+        }
+      )
+      .subscribe();
+    
     // Set up a refresh interval
     const interval = setInterval(() => {
       fetchHelpRequests();
     }, 60000); // Refresh every minute
     
-    return () => clearInterval(interval);
-  }, [category]);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [category, refreshTrigger]);
 
   const getMarkerIcon = (data: ServiceData) => {
     const colors = {

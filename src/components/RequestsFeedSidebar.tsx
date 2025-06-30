@@ -50,6 +50,7 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
   const [isLoading, setIsLoading] = useState(false);
   const [filter, setFilter] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const categories = [
     { id: 'all', label: 'All Categories', icon: Heart },
@@ -120,14 +121,35 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
     if (isOpen) {
       loadRequests();
 
-      // Set up real-time updates every 30 seconds when sidebar is open
-      const interval = setInterval(() => {
-        loadRequests();
-      }, 30000);
+      // Set up real-time subscription
+      const channel = supabase
+        .channel('feed_sidebar_changes')
+        .on('postgres_changes', 
+          { 
+            event: '*', 
+            schema: 'public', 
+            table: 'help_requests' 
+          }, 
+          (payload) => {
+            console.log('Real-time update received:', payload);
+            // Trigger a refresh when data changes
+            setRefreshTrigger(prev => prev + 1);
+          }
+        )
+        .subscribe();
 
-      return () => clearInterval(interval);
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
-  }, [isOpen, filter]);
+  }, [isOpen]);
+
+  // Refresh when filter changes or real-time update is triggered
+  useEffect(() => {
+    if (isOpen) {
+      loadRequests();
+    }
+  }, [filter, refreshTrigger, isOpen]);
 
   const getCategoryIcon = (category: string) => {
     const categoryMap = {
@@ -280,7 +302,7 @@ const RequestsFeedSidebar: React.FC<RequestsFeedSidebarProps> = ({ isOpen, onClo
                         transition={{ delay: index * 0.05 }}
                         className="p-3 hover:bg-gray-50 transition-colors cursor-pointer border-b border-gray-100 group"
                       >
-                        <Link to="/dashboard" onClick={onClose}>
+                        <Link to={`/dashboard?request=${request.id}`} onClick={onClose}>
                           <div className="flex items-start space-x-3">
                             {/* Category Icon */}
                             <div className={`p-2 rounded-lg ${getCategoryColor(request.category)} flex-shrink-0`}>
