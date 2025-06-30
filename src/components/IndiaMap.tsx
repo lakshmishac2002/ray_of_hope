@@ -4,6 +4,7 @@ import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '../lib/supabase';
+import { AlertTriangle, Stethoscope, Shield, Home, MapPin } from 'lucide-react';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
