@@ -3,8 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import { Icon, LatLngExpression } from 'leaflet';
 import { motion } from 'framer-motion';
 import 'leaflet/dist/leaflet.css';
-import { supabase } from '../lib/supabase';
-import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield, Home, RefreshCw, Stethoscope } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { AlertTriangle, MapPin, Search, Clock, User, Heart, Shield, Home, RefreshCw, Stethoscope, Database } from 'lucide-react';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -85,32 +85,34 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   useEffect(() => {
     fetchHelpRequests();
     
-    // Set up real-time subscription
-    const channel = supabase
-      .channel('help_requests_changes')
-      .on('postgres_changes', 
-        { 
-          event: '*', 
-          schema: 'public', 
-          table: 'help_requests' 
-        }, 
-        (payload) => {
-          console.log('Real-time update received:', payload);
-          // Trigger a refresh when data changes
-          setRefreshTrigger(prev => prev + 1);
-        }
-      )
-      .subscribe();
-    
-    // Set up refresh interval
-    const interval = setInterval(() => {
-      fetchHelpRequests();
-    }, 30000); // Refresh every 30 seconds
-    
-    return () => {
-      clearInterval(interval);
-      supabase.removeChannel(channel);
-    };
+    // Only set up real-time subscription if Supabase is configured
+    if (isSupabaseConfigured) {
+      const channel = supabase
+        .channel('help_requests_changes')
+        .on('postgres_changes', 
+          { 
+            event: '*', 
+            schema: 'public', 
+            table: 'help_requests' 
+          }, 
+          (payload) => {
+            console.log('Real-time update received:', payload);
+            // Trigger a refresh when data changes
+            setRefreshTrigger(prev => prev + 1);
+          }
+        )
+        .subscribe();
+      
+      // Set up refresh interval
+      const interval = setInterval(() => {
+        fetchHelpRequests();
+      }, 30000); // Refresh every 30 seconds
+      
+      return () => {
+        clearInterval(interval);
+        supabase.removeChannel(channel);
+      };
+    }
   }, []);
 
   // Refresh when triggered by real-time updates
@@ -140,6 +142,78 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const fetchHelpRequests = async () => {
     setIsLoading(true);
     setError(null);
+    
+    // If Supabase is not configured, show demo data
+    if (!isSupabaseConfigured) {
+      console.log('Supabase not configured, showing demo data');
+      setDataFetched(true);
+      setIsLoading(false);
+      
+      // Generate some demo locations for India
+      const demoLocations: MapLocation[] = [
+        {
+          id: 'demo-1',
+          requestId: 'demo-1',
+          position: [19.0760, 72.8777], // Mumbai
+          type: 'request',
+          urgency: 'high',
+          title: 'Medical Emergency - Need Blood Donation',
+          description: 'Urgent need for O+ blood for accident victim at KEM Hospital',
+          distance: 2.5,
+          category: 'medical',
+          address: 'KEM Hospital, Parel, Mumbai',
+          createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString() // 30 minutes ago
+        },
+        {
+          id: 'demo-2',
+          requestId: 'demo-2',
+          position: [28.6139, 77.2090], // Delhi
+          type: 'request',
+          urgency: 'critical',
+          title: 'Flood Relief - Food & Water Needed',
+          description: 'Families stranded due to flooding, need immediate food and water supplies',
+          distance: 15.2,
+          category: 'disaster',
+          address: 'Yamuna Bank, Delhi',
+          createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() // 2 hours ago
+        },
+        {
+          id: 'demo-3',
+          requestId: 'demo-3',
+          position: [13.0827, 80.2707], // Chennai
+          type: 'request',
+          urgency: 'medium',
+          title: 'Community Kitchen Support',
+          description: 'Help needed to prepare meals for homeless shelter',
+          distance: 8.7,
+          category: 'community',
+          address: 'T. Nagar, Chennai',
+          createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() // 4 hours ago
+        },
+        {
+          id: 'demo-4',
+          position: [19.1, 72.9], // Near Mumbai
+          type: 'helper',
+          title: 'Helper: Dr. Priya Sharma',
+          description: 'Verified medical professional available for emergency assistance',
+          distance: 3.2,
+          address: 'Andheri, Mumbai'
+        },
+        {
+          id: 'demo-5',
+          position: [28.7, 77.1], // Near Delhi
+          type: 'helper',
+          title: 'Helper: Volunteer Team Alpha',
+          description: 'Disaster relief volunteers with supplies and transport',
+          distance: 12.8,
+          address: 'Gurgaon, Delhi NCR'
+        }
+      ];
+      
+      setLocations(demoLocations);
+      setFilteredLocations(demoLocations);
+      return;
+    }
     
     try {
       console.log('Fetching help requests with location data...');
@@ -393,9 +467,26 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       onMouseEnter={() => setIsMapHovered(true)}
       onMouseLeave={() => setIsMapHovered(false)}
     >
+      {/* Supabase Configuration Warning */}
+      {!isSupabaseConfigured && (
+        <div className="absolute top-4 left-4 right-4 z-[1000]">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 shadow-lg">
+            <div className="flex items-center space-x-2">
+              <Database className="h-5 w-5 text-amber-600" />
+              <div>
+                <h3 className="text-sm font-semibold text-amber-800">Demo Mode</h3>
+                <p className="text-amber-700 text-xs mt-1">
+                  Supabase not configured. Showing demo data. Click "Connect to Supabase" to use real data.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Search Bar */}
       {showSearch && (
-        <div className="absolute top-4 left-4 right-4 z-[1000]">
+        <div className={`absolute ${!isSupabaseConfigured ? 'top-20' : 'top-4'} left-4 right-4 z-[1000]`}>
           <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -423,7 +514,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       )}
 
       {/* Error Message - Shown as an overlay but doesn't hide the map */}
-      {error && (
+      {error && isSupabaseConfigured && (
         <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md text-center shadow-lg">
             <AlertTriangle className="h-6 w-6 text-red-500 mx-auto mb-2" />
@@ -440,7 +531,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
       )}
 
       {/* No Data Message - Shown as an overlay but doesn't hide the map */}
-      {!isLoading && !error && dataFetched && filteredLocations.length === 0 && (
+      {!isLoading && !error && dataFetched && filteredLocations.length === 0 && isSupabaseConfigured && (
         <div className="absolute top-16 left-4 right-4 z-[1000] flex items-center justify-center">
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-md text-center shadow-lg">
             <MapPin className="h-6 w-6 text-blue-400 mx-auto mb-2" />
@@ -574,7 +665,9 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Enhanced Map Legend - ALWAYS VISIBLE */}
       <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg p-4 z-[1000] max-w-xs">
-        <h4 className="text-sm font-semibold text-gray-900 mb-3">Live Activity Map</h4>
+        <h4 className="text-sm font-semibold text-gray-900 mb-3">
+          {!isSupabaseConfigured ? 'Demo Activity Map' : 'Live Activity Map'}
+        </h4>
         <div className="space-y-2 text-xs">
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -595,7 +688,9 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
         <div className="mt-3 pt-3 border-t border-gray-200 text-xs text-gray-600">
           <p>🇮🇳 Covering all major Indian cities</p>
-          <p className="mt-1">Last updated: {new Date().toLocaleTimeString()}</p>
+          <p className="mt-1">
+            {!isSupabaseConfigured ? 'Demo data' : `Last updated: ${new Date().toLocaleTimeString()}`}
+          </p>
         </div>
       </div>
 

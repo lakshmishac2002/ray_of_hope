@@ -3,52 +3,113 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables. Please check your .env file.');
+// Check if we have valid Supabase credentials
+const hasValidCredentials = supabaseUrl && 
+  supabaseAnonKey && 
+  supabaseUrl !== 'https://your-project-ref.supabase.co' &&
+  supabaseAnonKey !== 'your-anon-key-here';
+
+if (!hasValidCredentials) {
+  console.warn('⚠️ Supabase credentials not configured. Please click "Connect to Supabase" to set up your project.');
 }
 
-// Validate URL format
-try {
-  new URL(supabaseUrl);
-} catch (error) {
-  throw new Error(`Invalid Supabase URL format: ${supabaseUrl}`);
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-    flowType: 'pkce'
-  },
-  realtime: {
-    params: {
-      eventsPerSecond: 10
-    }
-  },
-  global: {
-    headers: {
-      'x-client-info': 'ray-of-hope@1.0.0'
-    },
-    fetch: (url, options = {}) => {
-      // Add timeout and better error handling
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-      
-      return fetch(url, {
-        ...options,
-        signal: controller.signal,
-      }).finally(() => {
-        clearTimeout(timeoutId);
-      }).catch((error) => {
-        if (error.name === 'AbortError') {
-          throw new Error('Request timeout - please check your internet connection');
-        }
-        throw error;
-      });
-    }
+// Validate URL format only if we have what appears to be a real URL
+if (hasValidCredentials && supabaseUrl) {
+  try {
+    new URL(supabaseUrl);
+  } catch (error) {
+    throw new Error(`Invalid Supabase URL format: ${supabaseUrl}`);
   }
+}
+
+// Create a mock client for development when credentials are not available
+const createMockClient = () => ({
+  auth: {
+    getUser: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+    signUp: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+    signInWithPassword: async () => ({ data: { user: null }, error: new Error('Supabase not configured') }),
+    signOut: async () => ({ error: new Error('Supabase not configured') }),
+  },
+  from: () => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: async () => ({ data: null, error: new Error('Supabase not configured') }),
+        single: async () => ({ data: null, error: new Error('Supabase not configured') }),
+      }),
+      in: () => ({
+        not: () => ({
+          order: () => ({ data: [], error: new Error('Supabase not configured') }),
+        }),
+      }),
+      order: async () => ({ data: [], error: new Error('Supabase not configured') }),
+    }),
+    insert: () => ({
+      select: () => ({
+        single: async () => ({ data: null, error: new Error('Supabase not configured') }),
+      }),
+    }),
+    update: () => ({
+      eq: () => ({
+        select: () => ({
+          single: async () => ({ data: null, error: new Error('Supabase not configured') }),
+        }),
+      }),
+    }),
+  }),
+  channel: () => ({
+    on: () => ({
+      subscribe: () => {},
+    }),
+  }),
+  removeChannel: () => {},
+  storage: {
+    from: () => ({
+      upload: async () => ({ error: new Error('Supabase not configured') }),
+      getPublicUrl: () => ({ data: { publicUrl: '' } }),
+    }),
+  },
 });
+
+export const supabase = hasValidCredentials 
+  ? createClient(supabaseUrl!, supabaseAnonKey!, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce'
+      },
+      realtime: {
+        params: {
+          eventsPerSecond: 10
+        }
+      },
+      global: {
+        headers: {
+          'x-client-info': 'ray-of-hope@1.0.0'
+        },
+        fetch: (url, options = {}) => {
+          // Add timeout and better error handling
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+          
+          return fetch(url, {
+            ...options,
+            signal: controller.signal,
+          }).finally(() => {
+            clearTimeout(timeoutId);
+          }).catch((error) => {
+            if (error.name === 'AbortError') {
+              throw new Error('Request timeout - please check your internet connection');
+            }
+            throw error;
+          });
+        }
+      }
+    })
+  : createMockClient() as any;
+
+// Export a flag to check if Supabase is properly configured
+export const isSupabaseConfigured = hasValidCredentials;
 
 // Database types
 export interface Database {
@@ -145,6 +206,10 @@ export interface SupabaseNotification {
 
 // Enhanced helper functions with better error handling and performance
 export const getCurrentUser = async () => {
+  if (!isSupabaseConfigured) {
+    return null;
+  }
+  
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error) throw error;
@@ -159,6 +224,10 @@ export const getCurrentUser = async () => {
 };
 
 export const getUserProfile = async (userId: string) => {
+  if (!isSupabaseConfigured) {
+    return null;
+  }
+  
   try {
     const { data, error } = await supabase
       .from('user_profiles')
@@ -192,6 +261,10 @@ export const getUserProfile = async (userId: string) => {
 };
 
 export const createUserProfile = async (profileData: Database['public']['Tables']['user_profiles']['Insert']) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('user_profiles')
@@ -211,6 +284,10 @@ export const createUserProfile = async (profileData: Database['public']['Tables'
 };
 
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('user_profiles')
@@ -234,6 +311,10 @@ export const updateUserProfile = async (userId: string, updates: Partial<UserPro
 };
 
 export const createHelpRequest = async (request: Database['public']['Tables']['help_requests']['Insert']) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('help_requests')
@@ -265,6 +346,10 @@ export const getHelpRequests = async (filters?: {
   limit?: number;
   userId?: string;
 }) => {
+  if (!isSupabaseConfigured) {
+    return [];
+  }
+  
   try {
     let query = supabase
       .from('help_requests')
@@ -311,7 +396,7 @@ export const getHelpRequests = async (filters?: {
 
     const { data, error } = await query;
     if (error) throw error;
-    return data;
+    return data || [];
   } catch (error) {
     console.error('Error getting help requests:', error);
     if (error instanceof Error && error.message.includes('fetch')) {
@@ -322,6 +407,10 @@ export const getHelpRequests = async (filters?: {
 };
 
 export const createHelpResponse = async (response: Database['public']['Tables']['help_responses']['Insert']) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('help_responses')
@@ -351,6 +440,10 @@ export const createHelpResponse = async (response: Database['public']['Tables'][
 };
 
 export const getNotifications = async (userId: string, limit = 50) => {
+  if (!isSupabaseConfigured) {
+    return [];
+  }
+  
   try {
     const { data, error } = await supabase
       .from('notifications')
@@ -360,7 +453,7 @@ export const getNotifications = async (userId: string, limit = 50) => {
       .limit(limit);
     
     if (error) throw error;
-    return data;
+    return data || [];
   } catch (error) {
     console.error('Error getting notifications:', error);
     if (error instanceof Error && error.message.includes('fetch')) {
@@ -371,6 +464,10 @@ export const getNotifications = async (userId: string, limit = 50) => {
 };
 
 export const createNotification = async (notification: Database['public']['Tables']['notifications']['Insert']) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('notifications')
@@ -390,6 +487,10 @@ export const createNotification = async (notification: Database['public']['Table
 };
 
 export const markNotificationAsRead = async (notificationId: string) => {
+  if (!isSupabaseConfigured) {
+    return;
+  }
+  
   try {
     const { error } = await supabase
       .from('notifications')
@@ -407,6 +508,10 @@ export const markNotificationAsRead = async (notificationId: string) => {
 };
 
 export const updateHelpRequestStatus = async (requestId: string, status: Database['public']['Enums']['help_status']) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('help_requests')
@@ -431,6 +536,10 @@ export const updateHelpRequestStatus = async (requestId: string, status: Databas
 
 // Real-time subscriptions with better error handling
 export const subscribeToHelpRequests = (callback: (payload: any) => void) => {
+  if (!isSupabaseConfigured) {
+    return { unsubscribe: () => {} };
+  }
+  
   return supabase
     .channel('help_requests_changes')
     .on('postgres_changes', 
@@ -456,6 +565,10 @@ export const subscribeToHelpRequests = (callback: (payload: any) => void) => {
 };
 
 export const subscribeToNotifications = (userId: string, callback: (payload: any) => void) => {
+  if (!isSupabaseConfigured) {
+    return { unsubscribe: () => {} };
+  }
+  
   return supabase
     .channel(`notifications_${userId}`)
     .on('postgres_changes', 
@@ -482,6 +595,10 @@ export const subscribeToNotifications = (userId: string, callback: (payload: any
 };
 
 export const subscribeToHelpResponses = (requestId: string, callback: (payload: any) => void) => {
+  if (!isSupabaseConfigured) {
+    return { unsubscribe: () => {} };
+  }
+  
   return supabase
     .channel(`help_responses_${requestId}`)
     .on('postgres_changes', 
@@ -509,6 +626,16 @@ export const subscribeToHelpResponses = (requestId: string, callback: (payload: 
 
 // Analytics and reporting functions
 export const getHelpRequestAnalytics = async (userId?: string) => {
+  if (!isSupabaseConfigured) {
+    return {
+      totalRequests: 0,
+      byCategory: {},
+      byUrgency: {},
+      byStatus: {},
+      recentActivity: []
+    };
+  }
+  
   try {
     let query = supabase
       .from('help_requests')
@@ -521,22 +648,24 @@ export const getHelpRequestAnalytics = async (userId?: string) => {
     const { data, error } = await query;
     if (error) throw error;
 
+    const requestData = data || [];
+
     // Process analytics data
     const analytics = {
-      totalRequests: data.length,
-      byCategory: data.reduce((acc: any, req) => {
+      totalRequests: requestData.length,
+      byCategory: requestData.reduce((acc: any, req) => {
         acc[req.category] = (acc[req.category] || 0) + 1;
         return acc;
       }, {}),
-      byUrgency: data.reduce((acc: any, req) => {
+      byUrgency: requestData.reduce((acc: any, req) => {
         acc[req.urgency] = (acc[req.urgency] || 0) + 1;
         return acc;
       }, {}),
-      byStatus: data.reduce((acc: any, req) => {
+      byStatus: requestData.reduce((acc: any, req) => {
         acc[req.status] = (acc[req.status] || 0) + 1;
         return acc;
       }, {}),
-      recentActivity: data.slice(0, 10)
+      recentActivity: requestData.slice(0, 10)
     };
 
     return analytics;
@@ -551,6 +680,10 @@ export const getHelpRequestAnalytics = async (userId?: string) => {
 
 // Connection health check
 export const checkConnection = async () => {
+  if (!isSupabaseConfigured) {
+    return false;
+  }
+  
   try {
     const { data, error } = await supabase
       .from('user_profiles')
@@ -566,6 +699,10 @@ export const checkConnection = async () => {
 
 // Batch operations for better performance
 export const batchCreateNotifications = async (notifications: Database['public']['Tables']['notifications']['Insert'][]) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     const { data, error } = await supabase
       .from('notifications')
@@ -589,6 +726,10 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
   urgency?: string;
   location?: string;
 }) => {
+  if (!isSupabaseConfigured) {
+    return [];
+  }
+  
   try {
     let query = supabase
       .from('help_requests')
@@ -614,7 +755,7 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
 
     const { data, error } = await query;
     if (error) throw error;
-    return data;
+    return data || [];
   } catch (error) {
     console.error('Error searching help requests:', error);
     if (error instanceof Error && error.message.includes('fetch')) {
@@ -626,6 +767,10 @@ export const searchHelpRequests = async (searchTerm: string, filters?: {
 
 // Simplified profile picture upload function - assumes 'user-uploads' bucket already exists
 export const uploadProfilePicture = async (userId: string, file: File) => {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase not configured. Please connect to Supabase first.');
+  }
+  
   try {
     // Validate file
     if (!file.type.startsWith('image/')) {
