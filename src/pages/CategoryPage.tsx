@@ -1,22 +1,22 @@
-import React, { useState, useEffect, Suspense } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { 
-  AlertTriangle, 
-  Stethoscope, 
-  Shield, 
-  Home, 
+import React, { useState, useEffect, Suspense } from "react";
+import { useParams, Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  Stethoscope,
+  Shield,
+  Home,
   ArrowLeft,
   TrendingUp,
   TrendingDown,
   Calendar,
   MapPin,
   Users,
-  Clock
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import Header from '../components/Header';
-import { LazyIndiaMap, MapLoadingFallback } from '../components/LazyComponents';
-import AnimatedText from '../components/AnimatedText';
+  Clock,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import Header from "../components/Header";
+import { LazyIndiaMap, MapLoadingFallback } from "../components/LazyComponents";
+import AnimatedText from "../components/AnimatedText";
 
 interface TimelineEvent {
   id: string;
@@ -25,7 +25,7 @@ interface TimelineEvent {
   description: string;
   location: string;
   impact: number;
-  type: 'success' | 'milestone' | 'challenge';
+  type: "success" | "milestone" | "challenge";
 }
 
 interface CategoryStats {
@@ -45,36 +45,36 @@ const CategoryPage: React.FC = () => {
   const categoryConfig = {
     emergency: {
       icon: AlertTriangle,
-      title: 'Emergency Services',
-      description: 'Immediate assistance and crisis response across India',
-      color: 'from-red-500 to-red-600',
-      bgColor: 'bg-red-50',
-      textColor: 'text-red-800'
+      title: "Emergency Services",
+      description: "Immediate assistance and crisis response across India",
+      color: "from-red-500 to-red-600",
+      bgColor: "bg-red-50",
+      textColor: "text-red-800",
     },
     medical: {
       icon: Stethoscope,
-      title: 'Medical Services',
-      description: 'Healthcare support and medical emergency response',
-      color: 'from-blue-500 to-blue-600',
-      bgColor: 'bg-blue-50',
-      textColor: 'text-blue-800'
+      title: "Medical Services",
+      description: "Healthcare support and medical emergency response",
+      color: "from-blue-500 to-blue-600",
+      bgColor: "bg-blue-50",
+      textColor: "text-blue-800",
     },
     disaster: {
       icon: Shield,
-      title: 'Disaster Response',
-      description: 'Natural disaster relief and emergency management',
-      color: 'from-orange-500 to-orange-600',
-      bgColor: 'bg-orange-50',
-      textColor: 'text-orange-800'
+      title: "Disaster Response",
+      description: "Natural disaster relief and emergency management",
+      color: "from-orange-500 to-orange-600",
+      bgColor: "bg-orange-50",
+      textColor: "text-orange-800",
     },
     community: {
       icon: Home,
-      title: 'Community Services',
-      description: 'Local community support and neighborhood assistance',
-      color: 'from-green-500 to-green-600',
-      bgColor: 'bg-green-50',
-      textColor: 'text-green-800'
-    }
+      title: "Community Services",
+      description: "Local community support and neighborhood assistance",
+      color: "from-green-500 to-green-600",
+      bgColor: "bg-green-50",
+      textColor: "text-green-800",
+    },
   };
 
   const config = categoryConfig[category as keyof typeof categoryConfig];
@@ -83,124 +83,132 @@ const CategoryPage: React.FC = () => {
   const mockTimeline: Record<string, TimelineEvent[]> = {
     emergency: [
       {
-        id: '1',
-        date: '2024-01-15',
-        title: 'Mumbai Emergency Response Network Launch',
-        description: 'Launched comprehensive emergency response system covering 24 districts',
-        location: 'Mumbai, Maharashtra',
+        id: "1",
+        date: "2024-01-15",
+        title: "Mumbai Emergency Response Network Launch",
+        description:
+          "Launched comprehensive emergency response system covering 24 districts",
+        location: "Mumbai, Maharashtra",
         impact: 1200,
-        type: 'milestone'
+        type: "milestone",
       },
       {
-        id: '2',
-        date: '2024-02-03',
-        title: 'Delhi Fire Emergency Response',
-        description: 'Successfully coordinated response to major fire incident in Connaught Place',
-        location: 'New Delhi',
+        id: "2",
+        date: "2024-02-03",
+        title: "Delhi Fire Emergency Response",
+        description:
+          "Successfully coordinated response to major fire incident in Connaught Place",
+        location: "New Delhi",
         impact: 450,
-        type: 'success'
+        type: "success",
       },
       {
-        id: '3',
-        date: '2024-02-20',
-        title: 'Bangalore Traffic Emergency System',
-        description: 'Implemented AI-powered traffic emergency detection and response',
-        location: 'Bangalore, Karnataka',
+        id: "3",
+        date: "2024-02-20",
+        title: "Bangalore Traffic Emergency System",
+        description:
+          "Implemented AI-powered traffic emergency detection and response",
+        location: "Bangalore, Karnataka",
         impact: 800,
-        type: 'milestone'
-      }
+        type: "milestone",
+      },
     ],
     medical: [
       {
-        id: '4',
-        date: '2024-01-08',
-        title: 'Telemedicine Network Expansion',
-        description: 'Extended telemedicine services to rural areas across 5 states',
-        location: 'Multiple States',
+        id: "4",
+        date: "2024-01-08",
+        title: "Telemedicine Network Expansion",
+        description:
+          "Extended telemedicine services to rural areas across 5 states",
+        location: "Multiple States",
         impact: 2500,
-        type: 'milestone'
+        type: "milestone",
       },
       {
-        id: '5',
-        date: '2024-01-25',
-        title: 'Chennai Medical Emergency Response',
-        description: 'Rapid response to cardiac emergency, patient saved within 8 minutes',
-        location: 'Chennai, Tamil Nadu',
+        id: "5",
+        date: "2024-01-25",
+        title: "Chennai Medical Emergency Response",
+        description:
+          "Rapid response to cardiac emergency, patient saved within 8 minutes",
+        location: "Chennai, Tamil Nadu",
         impact: 1,
-        type: 'success'
-      }
+        type: "success",
+      },
     ],
     disaster: [
       {
-        id: '6',
-        date: '2024-01-12',
-        title: 'Kerala Flood Relief Operations',
-        description: 'Coordinated relief efforts during monsoon flooding, 5000+ people assisted',
-        location: 'Kerala',
+        id: "6",
+        date: "2024-01-12",
+        title: "Kerala Flood Relief Operations",
+        description:
+          "Coordinated relief efforts during monsoon flooding, 5000+ people assisted",
+        location: "Kerala",
         impact: 5000,
-        type: 'success'
+        type: "success",
       },
       {
-        id: '7',
-        date: '2024-02-10',
-        title: 'Cyclone Preparedness System',
-        description: 'Launched early warning system for coastal states',
-        location: 'Odisha, Andhra Pradesh',
+        id: "7",
+        date: "2024-02-10",
+        title: "Cyclone Preparedness System",
+        description: "Launched early warning system for coastal states",
+        location: "Odisha, Andhra Pradesh",
         impact: 10000,
-        type: 'milestone'
-      }
+        type: "milestone",
+      },
     ],
     community: [
       {
-        id: '8',
-        date: '2024-01-05',
-        title: 'Community Kitchen Network',
-        description: 'Established community kitchens in 50 cities for food security',
-        location: 'Pan India',
+        id: "8",
+        date: "2024-01-05",
+        title: "Community Kitchen Network",
+        description:
+          "Established community kitchens in 50 cities for food security",
+        location: "Pan India",
         impact: 15000,
-        type: 'milestone'
+        type: "milestone",
       },
       {
-        id: '9',
-        date: '2024-02-15',
-        title: 'Senior Citizen Support Program',
-        description: 'Launched dedicated support program for elderly community members',
-        location: 'Multiple Cities',
+        id: "9",
+        date: "2024-02-15",
+        title: "Senior Citizen Support Program",
+        description:
+          "Launched dedicated support program for elderly community members",
+        location: "Multiple Cities",
         impact: 3000,
-        type: 'success'
-      }
-    ]
+        type: "success",
+      },
+    ],
   };
 
   const mockStats: Record<string, CategoryStats> = {
     emergency: {
       totalServices: 15420,
       activeHelpers: 2847,
-      responseTime: '3.2 min',
+      responseTime: "3.2 min",
       successRate: 94.5,
-      monthlyGrowth: 12.3
+      monthlyGrowth: 12.3,
     },
     medical: {
       totalServices: 8934,
       activeHelpers: 1653,
-      responseTime: '5.8 min',
+      responseTime: "5.8 min",
       successRate: 96.2,
-      monthlyGrowth: 8.7
+      monthlyGrowth: 8.7,
     },
     disaster: {
       totalServices: 3421,
       activeHelpers: 892,
-      responseTime: '15.4 min',
+      responseTime: "15.4 min",
       successRate: 89.3,
-      monthlyGrowth: 15.6
+      monthlyGrowth: 15.6,
     },
     community: {
       totalServices: 22156,
       activeHelpers: 4521,
-      responseTime: '25.3 min',
+      responseTime: "25.3 min",
       successRate: 91.8,
-      monthlyGrowth: 6.4
-    }
+      monthlyGrowth: 6.4,
+    },
   };
 
   useEffect(() => {
@@ -219,7 +227,9 @@ const CategoryPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Category Not Found</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            Category Not Found
+          </h1>
           <Link to="/" className="text-orange-600 hover:text-orange-700">
             Return to Home
           </Link>
@@ -233,7 +243,18 @@ const CategoryPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
+      <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+        <img
+          src="/badge_black.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 dark:hidden"
+        />
+        <img
+          src="/badge_white.png"
+          alt="Powered by Bolt"
+          className="h-16 w-16 hidden dark:block"
+        />
+      </div>
       <div className="pt-24 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header Section */}
@@ -250,9 +271,11 @@ const CategoryPage: React.FC = () => {
               <ArrowLeft className="h-5 w-5" />
               <span>Back to Home</span>
             </Link>
-            
+
             <div className="flex items-center space-x-4 mb-4">
-              <div className={`bg-gradient-to-r ${config.color} p-4 rounded-2xl shadow-lg`}>
+              <div
+                className={`bg-gradient-to-r ${config.color} p-4 rounded-2xl shadow-lg`}
+              >
                 <Icon className="h-8 w-8 text-white" />
               </div>
               <div>
@@ -282,7 +305,9 @@ const CategoryPage: React.FC = () => {
               <div className="bg-white rounded-2xl p-6 shadow-lg">
                 <div className="flex items-center space-x-3 mb-2">
                   <Users className="h-6 w-6 text-orange-600" />
-                  <span className="text-sm font-medium text-gray-600">Total Services</span>
+                  <span className="text-sm font-medium text-gray-600">
+                    Total Services
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-gray-900">
                   {stats.totalServices.toLocaleString()}
@@ -292,7 +317,9 @@ const CategoryPage: React.FC = () => {
               <div className="bg-white rounded-2xl p-6 shadow-lg">
                 <div className="flex items-center space-x-3 mb-2">
                   <Users className="h-6 w-6 text-green-600" />
-                  <span className="text-sm font-medium text-gray-600">Active Helpers</span>
+                  <span className="text-sm font-medium text-gray-600">
+                    Active Helpers
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-gray-900">
                   {stats.activeHelpers.toLocaleString()}
@@ -302,7 +329,9 @@ const CategoryPage: React.FC = () => {
               <div className="bg-white rounded-2xl p-6 shadow-lg">
                 <div className="flex items-center space-x-3 mb-2">
                   <Clock className="h-6 w-6 text-blue-600" />
-                  <span className="text-sm font-medium text-gray-600">Avg Response</span>
+                  <span className="text-sm font-medium text-gray-600">
+                    Avg Response
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-gray-900">
                   {stats.responseTime}
@@ -312,7 +341,9 @@ const CategoryPage: React.FC = () => {
               <div className="bg-white rounded-2xl p-6 shadow-lg">
                 <div className="flex items-center space-x-3 mb-2">
                   <TrendingUp className="h-6 w-6 text-purple-600" />
-                  <span className="text-sm font-medium text-gray-600">Success Rate</span>
+                  <span className="text-sm font-medium text-gray-600">
+                    Success Rate
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-gray-900">
                   {stats.successRate}%
@@ -326,10 +357,17 @@ const CategoryPage: React.FC = () => {
                   ) : (
                     <TrendingDown className="h-6 w-6 text-red-600" />
                   )}
-                  <span className="text-sm font-medium text-gray-600">Monthly Growth</span>
+                  <span className="text-sm font-medium text-gray-600">
+                    Monthly Growth
+                  </span>
                 </div>
-                <div className={`text-3xl font-bold ${stats.monthlyGrowth > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {stats.monthlyGrowth > 0 ? '+' : ''}{stats.monthlyGrowth}%
+                <div
+                  className={`text-3xl font-bold ${
+                    stats.monthlyGrowth > 0 ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  {stats.monthlyGrowth > 0 ? "+" : ""}
+                  {stats.monthlyGrowth}%
                 </div>
               </div>
             </motion.div>
@@ -343,7 +381,7 @@ const CategoryPage: React.FC = () => {
             className="mb-12"
           >
             <Suspense fallback={<MapLoadingFallback />}>
-              <LazyIndiaMap category={category || 'emergency'} height="600px" />
+              <LazyIndiaMap category={category || "emergency"} height="600px" />
             </Suspense>
           </motion.div>
 
@@ -356,7 +394,9 @@ const CategoryPage: React.FC = () => {
           >
             <div className="flex items-center space-x-3 mb-8">
               <Calendar className="h-6 w-6 text-orange-600" />
-              <h2 className="text-2xl font-bold text-gray-900">Service Timeline</h2>
+              <h2 className="text-2xl font-bold text-gray-900">
+                Service Timeline
+              </h2>
             </div>
 
             {isLoading ? (
@@ -378,17 +418,25 @@ const CategoryPage: React.FC = () => {
                     className="flex items-start space-x-4"
                   >
                     <div className="flex-shrink-0">
-                      <div className={`w-4 h-4 rounded-full ${
-                        event.type === 'success' ? 'bg-green-500' :
-                        event.type === 'milestone' ? 'bg-blue-500' :
-                        'bg-orange-500'
-                      }`} />
+                      <div
+                        className={`w-4 h-4 rounded-full ${
+                          event.type === "success"
+                            ? "bg-green-500"
+                            : event.type === "milestone"
+                            ? "bg-blue-500"
+                            : "bg-orange-500"
+                        }`}
+                      />
                       <div className="w-0.5 h-16 bg-gray-200 ml-1.5 mt-2" />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900">{event.title}</h3>
-                        <span className="text-sm text-gray-500">{new Date(event.date).toLocaleDateString()}</span>
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {event.title}
+                        </h3>
+                        <span className="text-sm text-gray-500">
+                          {new Date(event.date).toLocaleDateString()}
+                        </span>
                       </div>
                       <p className="text-gray-600 mb-2">{event.description}</p>
                       <div className="flex items-center space-x-4 text-sm text-gray-500">
@@ -398,13 +446,19 @@ const CategoryPage: React.FC = () => {
                         </div>
                         <div className="flex items-center space-x-1">
                           <Users className="h-4 w-4" />
-                          <span>{event.impact.toLocaleString()} people impacted</span>
+                          <span>
+                            {event.impact.toLocaleString()} people impacted
+                          </span>
                         </div>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          event.type === 'success' ? 'bg-green-100 text-green-800' :
-                          event.type === 'milestone' ? 'bg-blue-100 text-blue-800' :
-                          'bg-orange-100 text-orange-800'
-                        }`}>
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            event.type === "success"
+                              ? "bg-green-100 text-green-800"
+                              : event.type === "milestone"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-orange-100 text-orange-800"
+                          }`}
+                        >
                           {event.type}
                         </span>
                       </div>

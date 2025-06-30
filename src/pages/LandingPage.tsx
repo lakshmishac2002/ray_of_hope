@@ -1,26 +1,31 @@
-import React, { useEffect, useState, Suspense } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  Heart, 
-  Shield, 
-  Users, 
-  Clock, 
-  MapPin, 
-  Phone, 
-  Stethoscope, 
-  Home, 
+import React, { useEffect, useState, Suspense } from "react";
+import { Link } from "react-router-dom";
+import {
+  Heart,
+  Shield,
+  Users,
+  Clock,
+  MapPin,
+  Phone,
+  Stethoscope,
+  Home,
   AlertTriangle,
   CheckCircle,
   ArrowRight,
   Star,
-  Quote
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import Header from '../components/Header';
-import AnimatedText from '../components/AnimatedText';
-import AnimatedSunLogo from '../components/AnimatedSunLogo';
-import BackgroundElements from '../components/BackgroundElements';
-import { LazyInteractiveMap, LazyVolunteerDonation, MapLoadingFallback, ComponentLoadingFallback } from '../components/LazyComponents';
+  Quote,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import Header from "../components/Header";
+import AnimatedText from "../components/AnimatedText";
+import AnimatedSunLogo from "../components/AnimatedSunLogo";
+import BackgroundElements from "../components/BackgroundElements";
+import {
+  LazyInteractiveMap,
+  LazyVolunteerDonation,
+  MapLoadingFallback,
+  ComponentLoadingFallback,
+} from "../components/LazyComponents";
 
 const LandingPage: React.FC = () => {
   const [activeHelpers, setActiveHelpers] = useState(1247);
@@ -30,10 +35,10 @@ const LandingPage: React.FC = () => {
     // Simulate real-time updates
     const interval = setInterval(() => {
       if (Math.random() > 0.7) {
-        setActiveHelpers(prev => prev + Math.floor(Math.random() * 3));
+        setActiveHelpers((prev) => prev + Math.floor(Math.random() * 3));
       }
       if (Math.random() > 0.8) {
-        setCompletedRequests(prev => prev + 1);
+        setCompletedRequests((prev) => prev + 1);
       }
     }, 5000);
 
@@ -42,110 +47,117 @@ const LandingPage: React.FC = () => {
 
   const categories = [
     {
-      id: 'emergency',
+      id: "emergency",
       icon: AlertTriangle,
-      title: 'Emergency',
-      description: 'Immediate assistance needed',
-      color: 'bg-gradient-to-br from-red-500 to-red-600',
-      urgency: 'Critical'
+      title: "Emergency",
+      description: "Immediate assistance needed",
+      color: "bg-gradient-to-br from-red-500 to-red-600",
+      urgency: "Critical",
     },
     {
-      id: 'medical',
+      id: "medical",
       icon: Stethoscope,
-      title: 'Medical',
-      description: 'Health-related support',
-      color: 'bg-gradient-to-br from-blue-500 to-blue-600',
-      urgency: 'High'
+      title: "Medical",
+      description: "Health-related support",
+      color: "bg-gradient-to-br from-blue-500 to-blue-600",
+      urgency: "High",
     },
     {
-      id: 'disaster',
+      id: "disaster",
       icon: Shield,
-      title: 'Disaster',
-      description: 'Natural disaster relief',
-      color: 'bg-gradient-to-br from-orange-500 to-orange-600',
-      urgency: 'High'
+      title: "Disaster",
+      description: "Natural disaster relief",
+      color: "bg-gradient-to-br from-orange-500 to-orange-600",
+      urgency: "High",
     },
     {
-      id: 'community',
+      id: "community",
       icon: Home,
-      title: 'Community',
-      description: 'Local community needs',
-      color: 'bg-gradient-to-br from-green-500 to-green-600',
-      urgency: 'Medium'
-    }
+      title: "Community",
+      description: "Local community needs",
+      color: "bg-gradient-to-br from-green-500 to-green-600",
+      urgency: "Medium",
+    },
   ];
 
   const steps = [
     {
       number: 1,
-      title: 'Request Help',
-      description: 'Describe your situation and location'
+      title: "Request Help",
+      description: "Describe your situation and location",
     },
     {
       number: 2,
-      title: 'Get Matched',
-      description: 'Connect with nearby helpers instantly'
+      title: "Get Matched",
+      description: "Connect with nearby helpers instantly",
     },
     {
       number: 3,
-      title: 'Receive Support',
-      description: 'Get the assistance you need quickly'
-    }
+      title: "Receive Support",
+      description: "Get the assistance you need quickly",
+    },
   ];
 
   const testimonials = [
     {
-      name: 'Priya Sharma',
-      role: 'Community Member',
-      content: 'Ray of Hope connected me with help during a medical emergency in Mumbai. The response was incredibly fast!',
-      rating: 5
+      name: "Priya Sharma",
+      role: "Community Member",
+      content:
+        "Ray of Hope connected me with help during a medical emergency in Mumbai. The response was incredibly fast!",
+      rating: 5,
     },
     {
-      name: 'Rajesh Kumar',
-      role: 'Volunteer Helper',
-      content: 'Being able to help my neighbors through this platform gives me such purpose. It\'s beautifully designed and easy to use.',
-      rating: 5
+      name: "Rajesh Kumar",
+      role: "Volunteer Helper",
+      content:
+        "Being able to help my neighbors through this platform gives me such purpose. It's beautifully designed and easy to use.",
+      rating: 5,
     },
     {
-      name: 'Anita Patel',
-      role: 'Single Mother',
-      content: 'When I needed urgent childcare help in Delhi, the community responded within minutes. This app is a lifesaver.',
-      rating: 5
-    }
+      name: "Anita Patel",
+      role: "Single Mother",
+      content:
+        "When I needed urgent childcare help in Delhi, the community responded within minutes. This app is a lifesaver.",
+      rating: 5,
+    },
   ];
 
   // Inspirational quotes about helping others
   const inspirationalQuotes = [
     {
-      quote: "The best way to find yourself is to lose yourself in the service of others.",
+      quote:
+        "The best way to find yourself is to lose yourself in the service of others.",
       author: "Mahatma Gandhi",
-      context: "Father of the Nation"
+      context: "Father of the Nation",
     },
     {
-      quote: "We make a living by what we get, but we make a life by what we give.",
+      quote:
+        "We make a living by what we get, but we make a life by what we give.",
       author: "Winston Churchill",
-      context: "Former British Prime Minister"
+      context: "Former British Prime Minister",
     },
     {
       quote: "No one has ever become poor by giving.",
       author: "Anne Frank",
-      context: "Holocaust Victim & Diarist"
+      context: "Holocaust Victim & Diarist",
     },
     {
-      quote: "The meaning of life is to find your gift. The purpose of life is to give it away.",
+      quote:
+        "The meaning of life is to find your gift. The purpose of life is to give it away.",
       author: "Pablo Picasso",
-      context: "Renowned Artist"
+      context: "Renowned Artist",
     },
     {
       quote: "We rise by lifting others.",
       author: "Robert Ingersoll",
-      context: "American Lawyer & Orator"
+      context: "American Lawyer & Orator",
     },
     {
-      quote: "Kindness is a language which the deaf can hear and the blind can see.",
+      quote:
+        "Kindness is a language which the deaf can hear and the blind can see.",
       author: "Mark Twain",
-      context: "American Writer"
-    }
+      context: "American Writer",
+    },
   ];
 
   return (
@@ -175,52 +187,53 @@ const LandingPage: React.FC = () => {
               transition={{ delay: 0.3, duration: 0.8 }}
               className="mb-6"
             >
-              <h1 
+              <h1
                 className="text-5xl md:text-7xl font-bold mb-4"
                 style={{
-                  background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 25%, #fbbf24 50%, #f59e0b 75%, #d97706 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  textShadow: '0 4px 8px rgba(0,0,0,0.1)',
-                  filter: 'drop-shadow(0 2px 4px rgba(251, 191, 36, 0.3))'
+                  background:
+                    "linear-gradient(135deg, #f59e0b 0%, #d97706 25%, #fbbf24 50%, #f59e0b 75%, #d97706 100%)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                  textShadow: "0 4px 8px rgba(0,0,0,0.1)",
+                  filter: "drop-shadow(0 2px 4px rgba(251, 191, 36, 0.3))",
                 }}
               >
                 Ray of Hope
               </h1>
               <motion.p
-                animate={{ 
+                animate={{
                   opacity: [0.8, 1, 0.8],
                 }}
                 transition={{
                   duration: 4,
                   repeat: Infinity,
-                  ease: "easeInOut"
+                  ease: "easeInOut",
                 }}
                 className="text-xl md:text-2xl text-gray-700 dark:text-white font-medium"
               >
                 <motion.span
-                  animate={{ 
+                  animate={{
                     opacity: [0.7, 1, 0.7],
                   }}
                   transition={{
                     duration: 3,
                     repeat: Infinity,
-                    ease: "easeInOut"
+                    ease: "easeInOut",
                   }}
                 >
                   India's Community Support Network
                 </motion.span>
               </motion.p>
             </motion.div>
-            
+
             <AnimatedText
               text="Connect with helpers in your community during emergencies and times of need. Fast, secure, and always available across India."
               className="text-xl md:text-2xl mb-8 text-gray-600 dark:text-white max-w-4xl mx-auto leading-relaxed"
               animationType="fadeUp"
               delay={0.6}
             />
-            
+
             {/* CTA Buttons */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -240,7 +253,7 @@ const LandingPage: React.FC = () => {
                   <span>Request Help Now</span>
                 </Link>
               </motion.div>
-              
+
               <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -255,6 +268,19 @@ const LandingPage: React.FC = () => {
               </motion.div>
             </motion.div>
 
+            <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+              <img
+                src="/badge_black.png"
+                alt="Powered by Bolt"
+                className="h-16 w-16 dark:hidden"
+              />
+              <img
+                src="/badge_white.png"
+                alt="Powered by Bolt"
+                className="h-16 w-16 hidden dark:block"
+              />
+            </div>
+
             {/* Stats */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -263,10 +289,16 @@ const LandingPage: React.FC = () => {
               className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto"
             >
               {[
-                { value: activeHelpers.toLocaleString(), label: 'Active Helpers' },
-                { value: completedRequests.toLocaleString(), label: 'Requests Completed' },
-                { value: '<3', label: 'Avg Response (min)' },
-                { value: '24/7', label: 'Always Available' }
+                {
+                  value: activeHelpers.toLocaleString(),
+                  label: "Active Helpers",
+                },
+                {
+                  value: completedRequests.toLocaleString(),
+                  label: "Requests Completed",
+                },
+                { value: "<3", label: "Avg Response (min)" },
+                { value: "24/7", label: "Always Available" },
               ].map((stat, index) => (
                 <motion.div
                   key={index}
@@ -278,7 +310,9 @@ const LandingPage: React.FC = () => {
                   <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
                     {stat.value}
                   </div>
-                  <div className="text-gray-600 dark:text-white font-medium">{stat.label}</div>
+                  <div className="text-gray-600 dark:text-white font-medium">
+                    {stat.label}
+                  </div>
                 </motion.div>
               ))}
             </motion.div>
@@ -292,8 +326,15 @@ const LandingPage: React.FC = () => {
         <div className="absolute inset-0">
           <svg className="w-full h-full opacity-15" viewBox="0 0 1000 1000">
             <defs>
-              <pattern id="quotePattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-                <circle cx="50" cy="50" r="2" fill="white" opacity="0.4"/>
+              <pattern
+                id="quotePattern"
+                x="0"
+                y="0"
+                width="100"
+                height="100"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="50" cy="50" r="2" fill="white" opacity="0.4" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#quotePattern)" />
@@ -329,7 +370,9 @@ const LandingPage: React.FC = () => {
                   "{quote.quote}"
                 </blockquote>
                 <div className="border-t border-white/20 pt-4">
-                  <div className="font-semibold text-yellow-200">{quote.author}</div>
+                  <div className="font-semibold text-yellow-200">
+                    {quote.author}
+                  </div>
                   <div className="text-orange-200 text-sm">{quote.context}</div>
                 </div>
               </motion.div>
@@ -389,9 +432,9 @@ const LandingPage: React.FC = () => {
                   initial={{ opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1, duration: 0.6 }}
-                  whileHover={{ 
+                  whileHover={{
                     y: -10,
-                    transition: { duration: 0.2 }
+                    transition: { duration: 0.2 },
                   }}
                   className="bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-dark-border-subtle group cursor-pointer"
                 >
@@ -405,13 +448,19 @@ const LandingPage: React.FC = () => {
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-orange-600 dark:group-hover:text-dark-interactive-primary transition-colors">
                       {category.title}
                     </h3>
-                    <p className="text-gray-600 dark:text-white mb-3">{category.description}</p>
+                    <p className="text-gray-600 dark:text-white mb-3">
+                      {category.description}
+                    </p>
                     <div className="flex items-center justify-between">
-                      <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                        category.urgency === 'Critical' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-white' :
-                        category.urgency === 'High' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-white' :
-                        'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-white'
-                      }`}>
+                      <span
+                        className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
+                          category.urgency === "Critical"
+                            ? "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-white"
+                            : category.urgency === "High"
+                            ? "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-white"
+                            : "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-white"
+                        }`}
+                      >
                         {category.urgency} Priority
                       </span>
                       <ArrowRight className="h-5 w-5 text-gray-400 dark:text-white group-hover:text-orange-600 dark:group-hover:text-dark-interactive-primary transition-colors" />
@@ -457,8 +506,12 @@ const LandingPage: React.FC = () => {
                 >
                   {step.number}
                 </motion.div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{step.title}</h3>
-                <p className="text-gray-600 dark:text-white">{step.description}</p>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  {step.title}
+                </h3>
+                <p className="text-gray-600 dark:text-white">
+                  {step.description}
+                </p>
                 {index < steps.length - 1 && (
                   <motion.div
                     animate={{ x: [0, 10, 0] }}
@@ -493,24 +546,28 @@ const LandingPage: React.FC = () => {
                 {[
                   {
                     icon: Clock,
-                    title: 'Lightning Fast Response',
-                    description: 'Average response time under 3 minutes for emergency requests across India'
+                    title: "Lightning Fast Response",
+                    description:
+                      "Average response time under 3 minutes for emergency requests across India",
                   },
                   {
                     icon: MapPin,
-                    title: 'Location-Based Matching',
-                    description: 'Automatically connects you with the nearest available helpers in your city'
+                    title: "Location-Based Matching",
+                    description:
+                      "Automatically connects you with the nearest available helpers in your city",
                   },
                   {
                     icon: Shield,
-                    title: 'Verified Helpers',
-                    description: 'All helpers go through identity verification and background checks'
+                    title: "Verified Helpers",
+                    description:
+                      "All helpers go through identity verification and background checks",
                   },
                   {
                     icon: Phone,
-                    title: 'Integrated Emergency Services',
-                    description: 'Direct connection to India\'s unified emergency number 112 and state services'
-                  }
+                    title: "Integrated Emergency Services",
+                    description:
+                      "Direct connection to India's unified emergency number 112 and state services",
+                  },
                 ].map((feature, index) => (
                   <motion.div
                     key={index}
@@ -523,14 +580,18 @@ const LandingPage: React.FC = () => {
                       <feature.icon className="h-6 w-6 text-orange-600 dark:text-dark-interactive-primary" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{feature.title}</h3>
-                      <p className="text-gray-600 dark:text-white">{feature.description}</p>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        {feature.title}
+                      </h3>
+                      <p className="text-gray-600 dark:text-white">
+                        {feature.description}
+                      </p>
                     </div>
                   </motion.div>
                 ))}
               </div>
             </motion.div>
-            
+
             <motion.div
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
@@ -539,22 +600,25 @@ const LandingPage: React.FC = () => {
             >
               <div className="text-center">
                 <motion.div
-                  animate={{ 
+                  animate={{
                     scale: [1, 1.1, 1],
-                    rotate: [0, 5, -5, 0]
+                    rotate: [0, 5, -5, 0],
                   }}
-                  transition={{ 
-                    duration: 4, 
+                  transition={{
+                    duration: 4,
                     repeat: Infinity,
-                    ease: "easeInOut"
+                    ease: "easeInOut",
                   }}
                   className="mb-6"
                 >
                   <AnimatedSunLogo size="lg" className="mx-auto" />
                 </motion.div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Always Here for India</h3>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                  Always Here for India
+                </h3>
                 <p className="text-gray-700 dark:text-white mb-6">
-                  Our community of verified helpers is available 24/7 to provide assistance when you need it most, from Kashmir to Kanyakumari.
+                  Our community of verified helpers is available 24/7 to provide
+                  assistance when you need it most, from Kashmir to Kanyakumari.
                 </p>
                 <div className="bg-white/95 dark:bg-dark-bg-tertiary/95 backdrop-blur-sm p-4 rounded-lg shadow-sm border border-orange-100 dark:border-dark-border-subtle">
                   <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-dark-status-success">
@@ -607,16 +671,25 @@ const LandingPage: React.FC = () => {
                       key={i}
                       initial={{ opacity: 0, scale: 0 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: index * 0.2 + i * 0.1, duration: 0.3 }}
+                      transition={{
+                        delay: index * 0.2 + i * 0.1,
+                        duration: 0.3,
+                      }}
                     >
                       <Star className="h-5 w-5 text-yellow-400 fill-current" />
                     </motion.div>
                   ))}
                 </div>
-                <p className="text-gray-700 dark:text-white mb-4 italic">"{testimonial.content}"</p>
+                <p className="text-gray-700 dark:text-white mb-4 italic">
+                  "{testimonial.content}"
+                </p>
                 <div>
-                  <div className="font-semibold text-gray-900 dark:text-white">{testimonial.name}</div>
-                  <div className="text-gray-600 dark:text-white text-sm">{testimonial.role}</div>
+                  <div className="font-semibold text-gray-900 dark:text-white">
+                    {testimonial.name}
+                  </div>
+                  <div className="text-gray-600 dark:text-white text-sm">
+                    {testimonial.role}
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -631,8 +704,8 @@ const LandingPage: React.FC = () => {
           <svg className="w-full h-full opacity-15" viewBox="0 0 1000 1000">
             <defs>
               <radialGradient id="ctaPattern" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="white" stopOpacity="0.4"/>
-                <stop offset="100%" stopColor="white" stopOpacity="0"/>
+                <stop offset="0%" stopColor="white" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="white" stopOpacity="0" />
               </radialGradient>
             </defs>
             {Array.from({ length: 20 }).map((_, i) => (
@@ -689,8 +762,15 @@ const LandingPage: React.FC = () => {
         <div className="absolute inset-0 opacity-20">
           <svg className="w-full h-full" viewBox="0 0 1000 1000">
             <defs>
-              <pattern id="footerPattern" x="0" y="0" width="50" height="50" patternUnits="userSpaceOnUse">
-                <circle cx="25" cy="25" r="1" fill="white" opacity="0.8"/>
+              <pattern
+                id="footerPattern"
+                x="0"
+                y="0"
+                width="50"
+                height="50"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="25" cy="25" r="1" fill="white" opacity="0.8" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#footerPattern)" />
@@ -704,23 +784,57 @@ const LandingPage: React.FC = () => {
                 <span className="text-xl font-bold">Ray of Hope</span>
               </div>
               <p className="text-gray-400">
-                Connecting communities across India in times of need, one helping hand at a time.
+                Connecting communities across India in times of need, one
+                helping hand at a time.
               </p>
             </div>
             <div>
               <h3 className="font-semibold mb-4 text-white">Quick Links</h3>
               <ul className="space-y-2 text-gray-400">
-                <li><Link to="/dashboard" className="hover:text-white transition-colors">Help Feed</Link></li>
-                <li><Link to="/request-help" className="hover:text-white transition-colors">Request Help</Link></li>
-                <li><Link to="/auth" className="hover:text-white transition-colors">Sign Up</Link></li>
+                <li>
+                  <Link
+                    to="/dashboard"
+                    className="hover:text-white transition-colors"
+                  >
+                    Help Feed
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/request-help"
+                    className="hover:text-white transition-colors"
+                  >
+                    Request Help
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/auth"
+                    className="hover:text-white transition-colors"
+                  >
+                    Sign Up
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold mb-4 text-white">Support</h3>
               <ul className="space-y-2 text-gray-400">
-                <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Safety Guidelines</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Help Center
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Safety Guidelines
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Contact Us
+                  </a>
+                </li>
               </ul>
             </div>
             <div>
@@ -728,7 +842,7 @@ const LandingPage: React.FC = () => {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => window.location.href = 'tel:112'}
+                onClick={() => (window.location.href = "tel:112")}
                 className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center space-x-2 shadow-lg"
               >
                 <Phone className="h-4 w-4" />
@@ -737,7 +851,10 @@ const LandingPage: React.FC = () => {
             </div>
           </div>
           <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Ray of Hope. All rights reserved. Built with ❤️ for communities across India.</p>
+            <p>
+              &copy; 2025 Ray of Hope. All rights reserved. Built with ❤️ for
+              communities across India.
+            </p>
           </div>
         </div>
       </footer>
