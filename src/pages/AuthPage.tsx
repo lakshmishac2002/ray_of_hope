@@ -285,7 +285,7 @@ const AuthPage: React.FC = () => {
     <div className="min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Beautiful Background Elements */}
       <BackgroundElements variant="auth" />
-      <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+      {/* <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
         <img
           src="/badge_black.png"
           alt="Powered by Bolt"
@@ -296,7 +296,7 @@ const AuthPage: React.FC = () => {
           alt="Powered by Bolt"
           className="h-16 w-16 hidden dark:block"
         />
-      </div>
+      </div> */}
       <div className="max-w-md w-full space-y-8 relative z-10">
         {/* Header */}
         <motion.div
