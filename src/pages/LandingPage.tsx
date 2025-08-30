@@ -268,7 +268,7 @@ const LandingPage: React.FC = () => {
               </motion.div>
             </motion.div>
 
-            <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+            {/* <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
               <img
                 src="/badge_black.png"
                 alt="Powered by Bolt"
@@ -279,7 +279,7 @@ const LandingPage: React.FC = () => {
                 alt="Powered by Bolt"
                 className="h-16 w-16 hidden dark:block"
               />
-            </div>
+            </div> */}
 
             {/* Stats */}
             <motion.div
