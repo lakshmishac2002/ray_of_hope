@@ -225,9 +225,9 @@ const CategoryPage: React.FC = () => {
 
   if (!config) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+          <h1 className="mb-4 text-2xl font-bold text-gray-900">
             Category Not Found
           </h1>
           <Link to="/" className="text-orange-600 hover:text-orange-700">
@@ -243,20 +243,20 @@ const CategoryPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      <div className="fixed top-24 right-4 z-40 bg-white dark:bg-gray-900 rounded-full p-2 shadow-lg border border-gray-200 dark:border-gray-700">
+      {/* <div className="fixed z-40 p-2 bg-white border border-gray-200 rounded-full shadow-lg top-24 right-4 dark:bg-gray-900 dark:border-gray-700">
         <img
           src="/badge_black.png"
           alt="Powered by Bolt"
-          className="h-16 w-16 dark:hidden"
+          className="w-16 h-16 dark:hidden"
         />
         <img
           src="/badge_white.png"
           alt="Powered by Bolt"
-          className="h-16 w-16 hidden dark:block"
+          className="hidden w-16 h-16 dark:block"
         />
-      </div>
+      </div> */}
       <div className="pt-24 pb-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="px-4 mx-auto max-w-7xl sm:px-6 lg:px-8">
           {/* Header Section */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -266,27 +266,27 @@ const CategoryPage: React.FC = () => {
           >
             <Link
               to="/"
-              className="inline-flex items-center space-x-2 text-gray-600 hover:text-orange-600 transition-colors mb-4"
+              className="inline-flex items-center mb-4 space-x-2 text-gray-600 transition-colors hover:text-orange-600"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="w-5 h-5" />
               <span>Back to Home</span>
             </Link>
 
-            <div className="flex items-center space-x-4 mb-4">
+            <div className="flex items-center mb-4 space-x-4">
               <div
                 className={`bg-gradient-to-r ${config.color} p-4 rounded-2xl shadow-lg`}
               >
-                <Icon className="h-8 w-8 text-white" />
+                <Icon className="w-8 h-8 text-white" />
               </div>
               <div>
                 <AnimatedText
                   text={config.title}
-                  className="text-3xl md:text-4xl font-bold text-gray-900"
+                  className="text-3xl font-bold text-gray-900 md:text-4xl"
                   animationType="fadeUp"
                 />
                 <AnimatedText
                   text={config.description}
-                  className="text-xl text-gray-600 mt-2"
+                  className="mt-2 text-xl text-gray-600"
                   animationType="fadeUp"
                   delay={0.2}
                 />
@@ -300,11 +300,11 @@ const CategoryPage: React.FC = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8"
+              className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-5"
             >
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="flex items-center space-x-3 mb-2">
-                  <Users className="h-6 w-6 text-orange-600" />
+              <div className="p-6 bg-white shadow-lg rounded-2xl">
+                <div className="flex items-center mb-2 space-x-3">
+                  <Users className="w-6 h-6 text-orange-600" />
                   <span className="text-sm font-medium text-gray-600">
                     Total Services
                   </span>
@@ -314,9 +314,9 @@ const CategoryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="flex items-center space-x-3 mb-2">
-                  <Users className="h-6 w-6 text-green-600" />
+              <div className="p-6 bg-white shadow-lg rounded-2xl">
+                <div className="flex items-center mb-2 space-x-3">
+                  <Users className="w-6 h-6 text-green-600" />
                   <span className="text-sm font-medium text-gray-600">
                     Active Helpers
                   </span>
@@ -326,9 +326,9 @@ const CategoryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="flex items-center space-x-3 mb-2">
-                  <Clock className="h-6 w-6 text-blue-600" />
+              <div className="p-6 bg-white shadow-lg rounded-2xl">
+                <div className="flex items-center mb-2 space-x-3">
+                  <Clock className="w-6 h-6 text-blue-600" />
                   <span className="text-sm font-medium text-gray-600">
                     Avg Response
                   </span>
@@ -338,9 +338,9 @@ const CategoryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="flex items-center space-x-3 mb-2">
-                  <TrendingUp className="h-6 w-6 text-purple-600" />
+              <div className="p-6 bg-white shadow-lg rounded-2xl">
+                <div className="flex items-center mb-2 space-x-3">
+                  <TrendingUp className="w-6 h-6 text-purple-600" />
                   <span className="text-sm font-medium text-gray-600">
                     Success Rate
                   </span>
@@ -350,12 +350,12 @@ const CategoryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="flex items-center space-x-3 mb-2">
+              <div className="p-6 bg-white shadow-lg rounded-2xl">
+                <div className="flex items-center mb-2 space-x-3">
                   {stats.monthlyGrowth > 0 ? (
-                    <TrendingUp className="h-6 w-6 text-green-600" />
+                    <TrendingUp className="w-6 h-6 text-green-600" />
                   ) : (
-                    <TrendingDown className="h-6 w-6 text-red-600" />
+                    <TrendingDown className="w-6 h-6 text-red-600" />
                   )}
                   <span className="text-sm font-medium text-gray-600">
                     Monthly Growth
@@ -390,21 +390,21 @@ const CategoryPage: React.FC = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.6 }}
-            className="bg-white rounded-2xl shadow-lg p-8"
+            className="p-8 bg-white shadow-lg rounded-2xl"
           >
-            <div className="flex items-center space-x-3 mb-8">
-              <Calendar className="h-6 w-6 text-orange-600" />
+            <div className="flex items-center mb-8 space-x-3">
+              <Calendar className="w-6 h-6 text-orange-600" />
               <h2 className="text-2xl font-bold text-gray-900">
                 Service Timeline
               </h2>
             </div>
 
             {isLoading ? (
-              <div className="flex justify-center items-center h-32">
+              <div className="flex items-center justify-center h-32">
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  className="w-8 h-8 border-3 border-orange-500 border-t-transparent rounded-full"
+                  className="w-8 h-8 border-orange-500 rounded-full border-3 border-t-transparent"
                 />
               </div>
             ) : (
@@ -438,14 +438,14 @@ const CategoryPage: React.FC = () => {
                           {new Date(event.date).toLocaleDateString()}
                         </span>
                       </div>
-                      <p className="text-gray-600 mb-2">{event.description}</p>
+                      <p className="mb-2 text-gray-600">{event.description}</p>
                       <div className="flex items-center space-x-4 text-sm text-gray-500">
                         <div className="flex items-center space-x-1">
-                          <MapPin className="h-4 w-4" />
+                          <MapPin className="w-4 h-4" />
                           <span>{event.location}</span>
                         </div>
                         <div className="flex items-center space-x-1">
-                          <Users className="h-4 w-4" />
+                          <Users className="w-4 h-4" />
                           <span>
                             {event.impact.toLocaleString()} people impacted
                           </span>
